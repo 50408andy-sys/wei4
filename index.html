@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CHIGNON STAGE：髻位爭奪戰 | M-CHIGNON LIVE</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 UMD -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Noto Sans TC, Orbitron, Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,900;1,900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-stage: #08080e;
+      --magenta: #ff1f8e;
+      --cyan: #00e5ff;
+      --lime: #c8ff00;
+      --chrome: linear-gradient(135deg, #ffffff 0%, #cbd5e1 32%, #64748b 50%, #e2e8f0 78%, #ffffff 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-stage);
+      color: #f8fafc;
+      font-family: 'Noto Sans TC', sans-serif;
+      touch-action: manipulation;
+    }
+
+    .font-hud { font-family: 'Orbitron', 'Montserrat', sans-serif; }
+    .font-title { font-family: 'Montserrat', 'Noto Sans TC', sans-serif; }
+
+    /* Y2K Metallic Silver Chrome */
+    .chrome-text {
+      background: var(--chrome);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(255, 255, 255, 0.28));
+    }
+
+    .chrome-panel {
+      background: rgba(14, 14, 24, 0.92);
+      border: 1.5px solid rgba(226, 232, 240, 0.25);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 12px 32px rgba(0, 0, 0, 0.72);
+    }
+
+    /* Dark Broadcast Grid Stage */
+    .stage-bg {
+      background-color: var(--bg-stage);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(0, 229, 255, 0.11) 0%, transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(255, 31, 142, 0.12) 0%, transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.2; transform: scale(0.8); }
+    }
+    .live-dot { animation: livePulse 1s infinite ease-in-out; }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 22%; }
+      50% { height: 100%; }
+    }
+    .eq-bar { width: 3px; border-radius: 2px; background: var(--lime); height: 24%; }
+    .eq-playing .eq-bar:nth-child(1) { animation: eqBounce 0.42s infinite ease-in-out 0.0s; }
+    .eq-playing .eq-bar:nth-child(2) { animation: eqBounce 0.35s infinite ease-in-out 0.1s; background: var(--cyan); }
+    .eq-playing .eq-bar:nth-child(3) { animation: eqBounce 0.48s infinite ease-in-out 0.18s; background: var(--magenta); }
+    .eq-playing .eq-bar:nth-child(4) { animation: eqBounce 0.38s infinite ease-in-out 0.06s; background: var(--lime); }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-12px); }
+      40% { transform: translateX(12px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+    .animate-shake { animation: shakeX 0.34s cubic-bezier(.36,.07,.19,.97) both; }
+
+    @keyframes popFloat {
+      0% { opacity: 0; transform: translateY(14px) scale(0.75); }
+      25% { opacity: 1; transform: translateY(-8px) scale(1.18); }
+      100% { opacity: 0; transform: translateY(-56px) scale(1); }
+    }
+    .score-pop { animation: popFloat 0.72s ease-out forwards; pointer-events: none; }
+
+    @keyframes cameraFlash {
+      0% { opacity: 0.96; }
+      100% { opacity: 0; }
+    }
+    .flash-active { animation: cameraFlash 0.55s ease-out forwards; }
+
+    /* Tactile Whiteboard Touch Buttons */
+    .pad-cyan {
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.28) 0%, rgba(0, 128, 168, 0.42) 100%);
+      border: 2.5px solid var(--cyan);
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+    .pad-cyan:active { transform: scale(0.96); background: rgba(0, 229, 255, 0.52); }
+
+    .pad-magenta {
+      background: linear-gradient(180deg, rgba(255, 31, 142, 0.3) 0%, rgba(168, 0, 82, 0.44) 100%);
+      border: 2.5px solid var(--magenta);
+      box-shadow: 0 0 24px rgba(255, 31, 142, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+    .pad-magenta:active { transform: scale(0.96); background: rgba(255, 31, 142, 0.55); }
+
+    .pad-lime {
+      background: linear-gradient(180deg, #dcff3d 0%, #a2d900 100%);
+      color: #08080e;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 26px rgba(200, 255, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+    .pad-lime:active { transform: scale(0.97); }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0a0a12; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+  </style>
+</head>
+<body class="stage-bg flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- Hidden Local MP3 Upload & Player -->
+  <input type="file" id="mp3FileInput" accept="audio/*" class="hidden" />
+  <audio id="customAudioEl" loop></audio>
+
+  <!-- ==================== 1. PERSISTENT TOP BROADCAST HEADER ==================== -->
+  <header class="flex-none h-14 px-3 bg-[#0a0a12]/95 border-b border-white/15 flex items-center justify-between gap-2 z-30 backdrop-blur-md">
+    <!-- Left: LIVE + M-CHIGNON Logo -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ff003c]/20 border border-[#ff003c] text-[#ff4d79] text-xs font-hud font-bold tracking-wider">
+        <span class="w-2 h-2 rounded-full bg-[#ff003c] live-dot"></span>
+        LIVE
+      </div>
+      <div class="flex items-baseline gap-1.5">
+        <span class="font-hud font-black text-base md:text-lg tracking-wider chrome-text italic">M-CHIGNON</span>
+        <span class="hidden 2xl:inline text-[11px] font-bold text-zinc-400 border-l border-white/20 pl-2">龍騰高一上 第九課〈髻〉</span>
+      </div>
+    </div>
+
+    <!-- Center: Navigation Tabs -->
+    <nav class="flex items-center gap-1 bg-black/75 p-1 rounded-xl border border-white/10 overflow-x-auto">
+      <button data-screen="lobby" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-black transition whitespace-nowrap">大廳</button>
+      <button data-screen="stage1" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-black transition whitespace-nowrap">Stage 1 海選PK</button>
+      <button data-screen="stage2" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-black transition whitespace-nowrap">Stage 2 搶麥驗證</button>
+      <button data-screen="stage3" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-black transition whitespace-nowrap">Stage 3 豪賭決戰</button>
+      <button data-screen="winner" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-black transition whitespace-nowrap">🏆 一位頒獎</button>
+    </nav>
+
+    <!-- Right: 3D Random Picker + Music Bar + Fullscreen -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="openPickerBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#ff1f8e] to-[#00e5ff] text-black font-black text-xs shadow-[0_0_16px_rgba(255,31,142,0.55)] hover:scale-105 active:scale-95 transition whitespace-nowrap flex items-center gap-1">
+        <span>🎲</span><span>隨機抽組</span>
+      </button>
+
+      <!-- Music Bar -->
+      <div class="flex items-center gap-1 bg-black/70 px-2 py-1 rounded-xl border border-white/15">
+        <button id="bgmToggleBtn" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center justify-center transition" title="播放 / 暫停">
+          <span id="bgmIcon">🔇</span>
+        </button>
+
+        <div id="hudEq" class="hidden sm:flex items-end gap-0.5 h-4 px-0.5">
+          <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+        </div>
+
+        <select id="trackSelect" class="bg-[#12121e] text-[#00e5ff] border border-white/20 rounded-lg px-1.5 py-1 text-[11px] font-hud font-bold focus:outline-none cursor-pointer">
+          <option value="RUNWAY">RUNWAY</option>
+          <option value="HYPER">HYPER</option>
+          <option value="TRAP">TRAP</option>
+          <option value="SUSPENSE">SUSPENSE</option>
+        </select>
+
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.72" class="hidden md:block w-14 accent-[#c8ff00] cursor-pointer" title="音量" />
+
+        <button id="importMp3Btn" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-zinc-200 text-[11px] font-bold transition whitespace-nowrap" title="匯入本機 MP3 伴奏">
+          📁 匯入MP3
+        </button>
+        <button id="switchSynthBtn" class="hidden px-2 py-1 rounded-lg bg-[#c8ff00]/20 border border-[#c8ff00] text-[#c8ff00] text-[11px] font-bold transition whitespace-nowrap" title="切回內建合成器">
+          切回內建
+        </button>
+      </div>
+
+      <button id="fullscreenBtn" class="px-2 py-1.5 rounded-lg bg-[#ff1f8e]/20 hover:bg-[#ff1f8e]/40 border border-[#ff1f8e]/60 text-white text-xs font-bold transition whitespace-nowrap">
+        全螢幕
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 2. CENTER MAIN STAGE (100vh FLEX) ==================== -->
+  <main class="flex-1 min-h-0 relative overflow-hidden">
+
+    <!-- ==================== SCREEN: LOBBY ==================== -->
+    <section id="screen-lobby" class="screen-panel absolute inset-0 flex flex-col items-center justify-between p-4 md:p-6 overflow-y-auto">
+      <div class="w-full max-w-5xl text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/5 border border-white/20 text-xs font-bold tracking-widest text-[#00e5ff] mb-2">
+          <span>龍騰版高一上 第九課・琦君〈髻〉</span>
+          <span class="text-white/30">|</span>
+          <span class="text-[#ff1f8e]">K-POP 打歌直播互動前測</span>
+        </div>
+        <h1 class="text-4xl md:text-6xl font-black tracking-tight leading-tight">
+          <span class="chrome-text font-hud italic">CHIGNON STAGE</span>
+          <span class="block text-2xl md:text-4xl mt-1 text-white">髻位爭奪戰：<span class="text-[#00e5ff]">母親</span> <span class="text-zinc-500 font-hud text-xl md:text-3xl">VS.</span> <span class="text-[#ff1f8e]">姨娘</span></span>
+        </h1>
+      </div>
+
+      <!-- Team Setup Panel -->
+      <div class="w-full max-w-5xl chrome-panel rounded-2xl p-4 md:p-5 my-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-6 bg-[#c8ff00] rounded-full"></span>
+            <h2 class="text-base md:text-xl font-black">參賽組別設定（4～8 組，點擊可直接修改隊名）</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-zinc-400">組數：</span>
+            <div id="teamCountBtns" class="flex gap-1">
+              <button data-count="4" class="count-btn w-9 h-9 rounded-lg font-hud font-bold border border-white/20">4</button>
+              <button data-count="5" class="count-btn w-9 h-9 rounded-lg font-hud font-bold border border-white/20">5</button>
+              <button data-count="6" class="count-btn w-9 h-9 rounded-lg font-hud font-bold border border-white/20">6</button>
+              <button data-count="7" class="count-btn w-9 h-9 rounded-lg font-hud font-bold border border-white/20">7</button>
+              <button data-count="8" class="count-btn w-9 h-9 rounded-lg font-hud font-bold border border-white/20">8</button>
+            </div>
+          </div>
+        </div>
+        <div id="lobbyTeamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Lobby Action Buttons -->
+      <div class="w-full max-w-5xl flex flex-wrap items-center justify-center gap-4 pb-1">
+        <button id="lobbyOpenPickerBtn" class="pad-magenta px-6 py-4 rounded-2xl text-lg md:text-xl font-black text-white flex items-center gap-2 transition hover:scale-[1.02]">
+          <span>🎲 開啟 3D 偶像抽組器</span>
+        </button>
+        <button id="startLiveBtn" class="pad-lime px-10 py-4 rounded-2xl text-xl md:text-2xl font-black tracking-wider flex items-center gap-3 transition hover:scale-[1.02]">
+          <span>▶ 啟動直播舞台</span>
+          <span class="font-hud text-base bg-black text-[#c8ff00] px-2.5 py-0.5 rounded-lg">START LIVE</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN: STAGE 1 DUAL-TOUCH PK ==================== -->
+    <section id="screen-stage1" class="screen-panel hidden absolute inset-0 flex flex-col p-3 md:p-4 gap-3">
+      <!-- Top Control Bar -->
+      <div class="flex-none chrome-panel rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-[#00e5ff]/20 border border-[#00e5ff] text-[#00e5ff] font-hud font-bold text-xs">STAGE 1</span>
+          <span class="font-black text-base md:text-lg">練習生海選｜30秒雙人白板極速分類 PK</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="s1RandomPkBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#ff1f8e] to-[#00e5ff] text-black font-black text-xs hover:scale-105 transition">
+            🎲 隨機抽兩組PK
+          </button>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-[#00e5ff]">左隊</span>
+            <select id="s1LeftSelect" class="bg-black border border-[#00e5ff]/60 rounded-lg px-2 py-1.5 text-sm font-bold text-white"></select>
+          </div>
+
+          <div class="px-4 py-1 rounded-xl bg-black border border-white/25 text-center min-w-[90px]">
+            <div class="text-[10px] font-hud text-zinc-400 leading-none">TIMER</div>
+            <div id="s1TimerDisplay" class="font-hud font-bold text-2xl md:text-3xl text-[#c8ff00] leading-tight">30.0</div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-[#ff1f8e]">右隊</span>
+            <select id="s1RightSelect" class="bg-black border border-[#ff1f8e]/60 rounded-lg px-2 py-1.5 text-sm font-bold text-white"></select>
+          </div>
+
+          <button id="s1StartBtn" class="pad-lime px-4 py-2 rounded-xl font-black text-sm md:text-base whitespace-nowrap">
+            30秒開始倒數
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual-Touch Split Arena -->
+      <div class="flex-1 min-h-0 grid grid-cols-2 gap-3 md:gap-4 relative">
+        <!-- LEFT PLAYER -->
+        <div id="s1LeftPanel" class="relative flex flex-col justify-between bg-[#0c0c16] border-2 border-[#00e5ff]/50 rounded-2xl p-3 md:p-5 overflow-hidden transition-colors">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-hud text-[#00e5ff] tracking-widest">PLAYER A // LEFT</div>
+              <div id="s1LeftName" class="text-xl md:text-2xl font-black truncate max-w-[180px] md:max-w-xs">隊伍 1</div>
+            </div>
+            <div class="text-right">
+              <div id="s1LeftCombo" class="font-hud font-bold text-sm text-[#c8ff00] h-5"></div>
+              <div id="s1LeftScore" class="font-hud font-bold text-3xl md:text-4xl text-white">0</div>
+            </div>
+          </div>
+
+          <div class="flex-1 flex items-center justify-center my-2 relative">
+            <div id="s1LeftClue" class="w-full py-6 md:py-10 px-4 rounded-2xl bg-black/85 border border-white/20 text-center text-2xl sm:text-3xl md:text-4xl font-black tracking-wide text-white shadow-2xl">
+              點擊開始倒數
+            </div>
+            <div id="s1LeftPop" class="absolute inset-0 flex items-center justify-center pointer-events-none"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 h-24 md:h-32">
+            <button data-side="left" data-choice="mother" class="s1-pad pad-cyan rounded-2xl flex flex-col items-center justify-center transition">
+              <span class="text-2xl md:text-4xl font-black text-white">母親</span>
+              <span class="text-xs font-hud text-[#00e5ff] tracking-widest mt-0.5">MOTHER</span>
+            </button>
+            <button data-side="left" data-choice="concubine" class="s1-pad pad-magenta rounded-2xl flex flex-col items-center justify-center transition">
+              <span class="text-2xl md:text-4xl font-black text-white">姨娘</span>
+              <span class="text-xs font-hud text-[#ff1f8e] tracking-widest mt-0.5">CONCUBINE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT PLAYER -->
+        <div id="s1RightPanel" class="relative flex flex-col justify-between bg-[#0c0c16] border-2 border-[#ff1f8e]/50 rounded-2xl p-3 md:p-5 overflow-hidden transition-colors">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-hud text-[#ff1f8e] tracking-widest">PLAYER B // RIGHT</div>
+              <div id="s1RightName" class="text-xl md:text-2xl font-black truncate max-w-[180px] md:max-w-xs">隊伍 2</div>
+            </div>
+            <div class="text-right">
+              <div id="s1RightCombo" class="font-hud font-bold text-sm text-[#c8ff00] h-5"></div>
+              <div id="s1RightScore" class="font-hud font-bold text-3xl md:text-4xl text-white">0</div>
+            </div>
+          </div>
+
+          <div class="flex-1 flex items-center justify-center my-2 relative">
+            <div id="s1RightClue" class="w-full py-6 md:py-10 px-4 rounded-2xl bg-black/85 border border-white/20 text-center text-2xl sm:text-3xl md:text-4xl font-black tracking-wide text-white shadow-2xl">
+              點擊開始倒數
+            </div>
+            <div id="s1RightPop" class="absolute inset-0 flex items-center justify-center pointer-events-none"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 h-24 md:h-32">
+            <button data-side="right" data-choice="mother" class="s1-pad pad-cyan rounded-2xl flex flex-col items-center justify-center transition">
+              <span class="text-2xl md:text-4xl font-black text-white">母親</span>
+              <span class="text-xs font-hud text-[#00e5ff] tracking-widest mt-0.5">MOTHER</span>
+            </button>
+            <button data-side="right" data-choice="concubine" class="s1-pad pad-magenta rounded-2xl flex flex-col items-center justify-center transition">
+              <span class="text-2xl md:text-4xl font-black text-white">姨娘</span>
+              <span class="text-xs font-hud text-[#ff1f8e] tracking-widest mt-0.5">CONCUBINE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-2-1-GO Overlay -->
+        <div id="s1CountdownOverlay" class="hidden absolute inset-0 bg-black/85 backdrop-blur-sm z-20 flex items-center justify-center rounded-2xl">
+          <div id="s1CountdownText" class="font-hud font-black text-8xl md:text-9xl italic chrome-text">3</div>
+        </div>
+
+        <!-- Round Result Overlay -->
+        <div id="s1ResultOverlay" class="hidden absolute inset-0 bg-black/92 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 rounded-2xl border border-white/20">
+          <div class="text-xs font-hud tracking-widest text-[#c8ff00] mb-1">ROUND COMPLETE // 本回分數已加入底部總榜</div>
+          <h3 class="text-3xl md:text-4xl font-black mb-5">30 秒海選 PK 結算</h3>
+          <div class="grid grid-cols-2 gap-4 w-full max-w-2xl mb-6">
+            <div class="bg-[#0e0e18] border-2 border-[#00e5ff] rounded-2xl p-4 text-center">
+              <div id="s1ResLeftName" class="text-lg font-black text-[#00e5ff] mb-1">左隊</div>
+              <div id="s1ResLeftScore" class="font-hud font-bold text-4xl md:text-5xl text-white">+0</div>
+              <div id="s1ResLeftStats" class="text-xs text-zinc-400 mt-2">答對 0 題 | 命中率 0%</div>
+            </div>
+            <div class="bg-[#0e0e18] border-2 border-[#ff1f8e] rounded-2xl p-4 text-center">
+              <div id="s1ResRightName" class="text-lg font-black text-[#ff1f8e] mb-1">右隊</div>
+              <div id="s1ResRightScore" class="font-hud font-bold text-4xl md:text-5xl text-white">+0</div>
+              <div id="s1ResRightStats" class="text-xs text-zinc-400 mt-2">答對 0 題 | 命中率 0%</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3 justify-center">
+            <button id="s1NextMatchBtn" class="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 font-black text-base transition">
+              換下一組對戰
+            </button>
+            <button id="s1ToStage2Btn" class="pad-lime px-6 py-3 rounded-xl font-black text-base transition">
+              進入 Stage 2 搶麥驗證 ▶
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN: STAGE 2 KILLING PART ==================== -->
+    <section id="screen-stage2" class="screen-panel hidden absolute inset-0 flex flex-col p-3 md:p-5 gap-3">
+      <div class="flex-none chrome-panel rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-[#ff1f8e]/20 border border-[#ff1f8e] text-[#ff1f8e] font-hud font-bold text-xs">STAGE 2</span>
+          <span class="font-black text-base md:text-lg">Killing Part 爭奪｜全開麥搶答＋5秒驗證</span>
+          <span id="s2ProgressBadge" class="px-2.5 py-0.5 rounded-full bg-white/10 font-hud font-bold text-xs text-[#c8ff00]">Q1 / 6</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="s2QuickPickBtn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#ff1f8e] to-[#00e5ff] text-black text-xs font-black">🎲 隨機抽組</button>
+          <button id="s2PrevBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">◀ 上一題</button>
+          <button id="s2NextBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">下一題 ▶</button>
+        </div>
+      </div>
+
+      <!-- Team Pill Bar -->
+      <div class="flex-none flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-xl bg-black/75 border border-white/15">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-bold text-zinc-400">作答組別：</span>
+          <div id="s2TeamChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div id="s2StatusToast" class="text-sm font-black text-[#c8ff00]">選出作答組別後，直接拍擊下方選項（答錯 -30 分）！</div>
+      </div>
+
+      <!-- Question Box -->
+      <div class="flex-none bg-[#10101d] border-2 border-white/20 rounded-2xl p-4 md:p-6 shadow-2xl">
+        <div id="s2QuestionText" class="text-xl sm:text-2xl md:text-3xl font-black leading-snug text-white"></div>
+      </div>
+
+      <!-- 4 Touch Options -->
+      <div id="s2OptionsGrid" class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4"></div>
+
+      <!-- 5-Second Live Mic Verification Modal -->
+      <div id="s2LiveMicModal" class="hidden absolute inset-0 bg-black/92 backdrop-blur-md z-30 flex flex-col items-center justify-center p-4 md:p-8">
+        <div class="w-full max-w-3xl bg-[#0e0e19] border-2 border-[#c8ff00] rounded-3xl p-6 md:p-8 text-center shadow-[0_0_50px_rgba(200,255,0,0.28)]">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#c8ff00]/20 border border-[#c8ff00] text-[#c8ff00] font-bold text-xs tracking-widest mb-2">
+            <span>🎤 全開麥驗證！5 秒內口頭說出課文依據</span>
+          </div>
+          <h3 class="text-2xl md:text-3xl font-black text-white mb-1">
+            <span id="s2MicTeamName" class="text-[#00e5ff]">隊伍 1</span> 搶答正確！
+          </h3>
+
+          <div class="my-4">
+            <div id="s2MicTimer" class="font-hud font-black text-6xl md:text-7xl text-[#c8ff00]">5.0</div>
+            <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden mt-2">
+              <div id="s2MicBar" class="h-full bg-gradient-to-r from-[#00e5ff] via-[#c8ff00] to-[#ff1f8e] transition-all duration-100" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <div class="mb-5">
+            <button id="s2ToggleClueBtn" class="px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-zinc-200 mb-2">
+              📖 教師參考課文依據（點擊展開/收合）
+            </button>
+            <div id="s2ClueBox" class="hidden p-3.5 rounded-xl bg-black/80 border border-[#00e5ff]/40 text-sm md:text-base text-[#00e5ff] font-bold text-left"></div>
+          </div>
+
+          <div id="s2JudgeBtns" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="s2PassBtn" class="pad-lime py-4 rounded-2xl text-lg md:text-xl font-black">
+              ✅ 驗證通過 (+100分)
+            </button>
+            <button id="s2FailBtn" class="pad-magenta py-4 rounded-2xl text-lg md:text-xl font-black text-white">
+              💥 破音！由其他組攔胡 (+100分)
+            </button>
+          </div>
+
+          <div id="s2StealPanel" class="hidden mt-4 pt-4 border-t border-white/15">
+            <div class="text-sm font-black text-[#ff1f8e] mb-2">點選攔胡成功並說出依據的組別（+100分）：</div>
+            <div id="s2StealTeamBtns" class="flex flex-wrap justify-center gap-2 mb-3"></div>
+            <button id="s2SkipStealBtn" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-zinc-300">
+              無人攔胡，直接進入下一題
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN: STAGE 3 CUSTOM WAGER + 200 FLOOR ==================== -->
+    <section id="screen-stage3" class="screen-panel hidden absolute inset-0 flex flex-col p-3 md:p-5 gap-3 overflow-y-auto">
+      <div class="flex-none chrome-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-[#c8ff00]/20 border border-[#c8ff00] text-[#c8ff00] font-hud font-bold text-xs">STAGE 3</span>
+          <span class="font-black text-base md:text-lg">一位候補決戰｜自由豪賭逆襲</span>
+          <span id="s3ProgressBadge" class="px-2.5 py-0.5 rounded-full bg-white/10 font-hud font-bold text-xs text-[#ff1f8e]">FINAL Q1 / 3</span>
+        </div>
+        <div class="text-xs md:text-sm font-bold text-zinc-200 bg-black/55 px-3 py-1.5 rounded-xl border border-white/10">
+          自由決定押注分數！積分低於 <span class="text-[#00e5ff]">200分</span> 自動享有 <span class="text-[#c8ff00]">🛡️ 保底額度 200 分</span>！答對 <span class="text-[#c8ff00]">+押注</span>、答錯 <span class="text-[#ff1f8e]">-押注</span>（最低扣至 0 分）。
+        </div>
+      </div>
+
+      <!-- Question + Options -->
+      <div class="flex-none bg-[#10101d] border-2 border-white/20 rounded-2xl p-4">
+        <div id="s3QuestionText" class="text-lg md:text-2xl font-black text-white mb-3 leading-snug"></div>
+        <div id="s3OptionsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+        <div id="s3ExplainBox" class="hidden mt-3 p-3 rounded-xl bg-[#c8ff00]/15 border border-[#c8ff00] text-sm md:text-base font-bold text-[#c8ff00]"></div>
+      </div>
+
+      <!-- Wager Deck Header & Grid -->
+      <div class="flex-1 min-h-0 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="text-xs font-hud tracking-widest text-zinc-400">CUSTOM WAGER DECK</span>
+            <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-[#00e5ff]/40 text-xs font-black text-[#00e5ff] cursor-pointer">
+              <input type="checkbox" id="s3HidePicksChk" checked class="accent-[#00e5ff] w-4 h-4" />
+              <span>🕵️ 隱藏已選選項</span>
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button id="s3RevealBtn" class="pad-lime px-5 py-2 rounded-xl font-black text-sm md:text-base">
+              🔥 鎖定全部押注・揭曉正解！
+            </button>
+            <button id="s3NextBtn" class="hidden px-5 py-2 rounded-xl bg-[#00e5ff] text-black font-black text-sm md:text-base">
+              下一題 ▶
+            </button>
+          </div>
+        </div>
+        <div id="s3TeamDeck" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 overflow-y-auto pb-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN: FINALE PODIUM & ENDING FAIRY ==================== -->
+    <section id="screen-winner" class="screen-panel hidden absolute inset-0 flex flex-col items-center justify-center p-4 overflow-hidden">
+      <canvas id="confettiCanvas" class="absolute inset-0 pointer-events-none z-10"></canvas>
+
+      <div class="relative z-20 w-full max-w-6xl flex flex-col gap-3 h-full justify-center">
+        <div class="text-center">
+          <div class="inline-block px-4 py-1 rounded-full bg-[#c8ff00]/20 border border-[#c8ff00] text-[#c8ff00] font-hud font-bold text-xs tracking-[0.25em] mb-1">
+            ★ M-CHIGNON FINAL WINNER PODIUM ★
+          </div>
+          <h2 class="text-3xl md:text-5xl font-black">
+            本週〈髻〉一位總冠軍：<span id="championName" class="chrome-text">隊伍 1</span>
+            <span id="championScore" class="font-hud text-[#c8ff00] text-2xl md:text-4xl ml-2">0 PTS</span>
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch min-h-0">
+          <!-- Left: Champion 3D Idol Floating Island -->
+          <div class="lg:col-span-5 flex flex-col gap-2">
+            <div class="relative flex-1 min-h-[250px] rounded-3xl bg-gradient-to-b from-[#16142b] to-[#08080f] border-2 border-[#c8ff00]/75 overflow-hidden shadow-[0_0_40px_rgba(200,255,0,0.28)] cursor-grab active:cursor-grabbing">
+              <canvas id="winnerIdolCanvas" class="w-full h-full block"></canvas>
+              <div class="absolute bottom-2 left-0 right-0 text-center text-[11px] font-hud text-[#c8ff00] pointer-events-none">CHAMPION 3D IDOL（可 360° 拖曳旋轉）</div>
+            </div>
+            <div class="flex items-center justify-center gap-1.5">
+              <button data-wdance="groove" class="wdance-btn px-3 py-1.5 rounded-xl text-xs font-black border border-white/20 bg-white/5 text-white">💃 打歌律動</button>
+              <button data-wdance="jump" class="wdance-btn px-3 py-1.5 rounded-xl text-xs font-black border border-white bg-[#00e5ff] text-black">⚡ 炸場跳躍</button>
+              <button data-wdance="heart" class="wdance-btn px-3 py-1.5 rounded-xl text-xs font-black border border-white/20 bg-white/5 text-white">💖 結尾比心</button>
+            </div>
+          </div>
+
+          <!-- Right: Podium Top 3 + Full Standings -->
+          <div class="lg:col-span-7 flex flex-col justify-between gap-3">
+            <!-- Top 3 Podium Blocks -->
+            <div id="podiumTop3" class="grid grid-cols-3 gap-3 items-end pt-2"></div>
+
+            <!-- Full Standings -->
+            <div id="finalRankingList" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+              <button id="startEndingFairyBtn" class="pad-magenta px-7 py-3.5 rounded-2xl text-lg md:text-xl font-black text-white">
+                📸 啟動 3 秒結尾妖精倒數 (Ending Fairy)
+              </button>
+              <button id="playAgainBtn" class="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/25 font-black text-sm md:text-base">
+                🔄 再玩一次 / 返回大廳
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Second Ending Fairy Full-Screen Live Camera Viewfinder -->
+      <div id="endingFairyOverlay" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4 md:p-8">
+        <div id="fairyFlash" class="pointer-events-none fixed inset-0 bg-white opacity-0 z-50"></div>
+        <div class="relative w-full h-full max-w-6xl max-h-[88vh] border-4 border-[#ff003c] rounded-3xl overflow-hidden flex flex-col items-center justify-center bg-gradient-to-br from-[#0c0a1a] via-[#1c081a] to-[#06151f] shadow-[0_0_65px_rgba(255,0,60,0.45)]">
+          <!-- Focus Corners -->
+          <div class="absolute top-6 left-6 w-14 h-14 border-t-4 border-l-4 border-[#c8ff00]"></div>
+          <div class="absolute top-6 right-6 w-14 h-14 border-t-4 border-r-4 border-[#c8ff00]"></div>
+          <div class="absolute bottom-6 left-6 w-14 h-14 border-b-4 border-l-4 border-[#c8ff00]"></div>
+          <div class="absolute bottom-6 right-6 w-14 h-14 border-b-4 border-r-4 border-[#c8ff00]"></div>
+
+          <!-- Top HUD -->
+          <div class="absolute top-8 left-12 right-12 flex items-center justify-between font-hud font-bold">
+            <div class="flex items-center gap-2 text-[#ff003c] text-xl">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#ff003c] live-dot"></span>
+              <span>REC</span>
+              <span id="fairyRecTime" class="text-white ml-2">00:03.00</span>
+            </div>
+            <div class="text-[#00e5ff] text-base md:text-lg tracking-widest">CAM 01 // ENDING FAIRY CLOSE-UP</div>
+          </div>
+
+          <!-- Center Countdown / Polaroid Banner -->
+          <div class="text-center z-10 px-6">
+            <div class="text-lg md:text-2xl font-bold text-[#ff1f8e] tracking-widest mb-2">請冠軍全組站上白板前擺出最帥／最美 ENDING FAIRY POSE！</div>
+            <div id="fairyTeamTitle" class="text-4xl md:text-6xl font-black chrome-text mb-4">隊伍 1</div>
+            <div id="fairyCountdown" class="font-hud font-black text-8xl md:text-9xl text-[#c8ff00]">3</div>
+            <div id="fairyPolaroidBanner" class="hidden mt-5 px-8 py-4 rounded-2xl bg-white text-black shadow-2xl border-4 border-[#c8ff00] inline-block">
+              <div class="font-hud font-black text-xs tracking-widest text-[#ff1f8e]">M-CHIGNON LIVE // OFFICIAL POLAROID</div>
+              <div id="fairyPolaroidText" class="text-2xl md:text-3xl font-black mt-1">🏆 本週一位冠軍・結尾妖精認證！</div>
+            </div>
+          </div>
+
+          <!-- Bottom HUD -->
+          <div class="absolute bottom-8 left-12 right-12 flex items-center justify-between">
+            <div class="font-hud text-xs md:text-sm text-zinc-400">ISO 800 &nbsp;|&nbsp; F1.4 &nbsp;|&nbsp; 60FPS &nbsp;|&nbsp; M-CHIGNON LIVE</div>
+            <button id="closeFairyBtn" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 font-black text-sm">
+              結束拍攝 / 返回頒獎台
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 3. PERSISTENT BOTTOM SCOREBOARD (音源即時榜) ==================== -->
+  <footer class="flex-none bg-[#08080f]/95 border-t border-white/15 px-3 py-2 z-30">
+    <div class="flex items-center gap-3">
+      <div class="hidden sm:flex flex-col justify-center shrink-0 pr-3 border-r border-white/15 gap-1">
+        <span class="font-hud font-bold text-[10px] tracking-widest text-[#c8ff00]">LIVE CHART</span>
+        <span class="text-xs font-black text-white">音源即時榜</span>
+        <button id="sortChartBtn" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-bold text-[#00e5ff] transition">
+          固定順位
+        </button>
+      </div>
+      <div id="liveChartDock" class="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+    </div>
+  </footer>
+
+  <!-- ==================== 4. 3D K-POP IDOL RANDOM TEAM PICKER MODAL ==================== -->
+  <div id="pickerModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+    <div class="relative w-full max-w-6xl h-[92vh] max-h-[820px] chrome-panel rounded-3xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex-none px-4 py-3 bg-[#10101e] border-b border-white/15 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-[#ff1f8e]/20 border border-[#ff1f8e] text-[#ff1f8e] font-hud font-bold text-xs">3D ISLAND</span>
+          <h3 class="text-lg md:text-xl font-black text-white">🎲 3D K-POP 軟膠偶像浮島抽組器</h3>
+          <span class="hidden lg:inline text-xs text-zinc-400">（滑鼠 / 觸控可 360° 拖曳旋轉）</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex bg-black/75 p-1 rounded-xl border border-white/15">
+            <button id="pickerMode1Btn" class="px-3 py-1 rounded-lg text-xs font-black transition bg-[#c8ff00] text-black">🎯 抽 1 組（單組上場）</button>
+            <button id="pickerMode2Btn" class="px-3 py-1 rounded-lg text-xs font-black transition text-zinc-300 hover:text-white">⚔️ 抽 2 組（雙組 PK 對決）</button>
+          </div>
+          <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-zinc-200 cursor-pointer">
+            <input type="checkbox" id="pickerNoRepeatChk" checked class="accent-[#00e5ff] w-4 h-4" />
+            <span>不重複抽選</span>
+          </label>
+          <button id="pickerResetPoolBtn" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-bold text-zinc-300">
+            重置名單
+          </button>
+          <button id="closePickerBtn" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-[#ff1f8e] text-white font-black text-lg transition flex items-center justify-center">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D Viewport -->
+      <div class="flex-1 min-h-0 relative bg-gradient-to-b from-[#15142b] via-[#1c122c] to-[#080912] overflow-hidden cursor-grab active:cursor-grabbing">
+        <canvas id="idol3dCanvas" class="w-full h-full block"></canvas>
+
+        <!-- Glowing Neon VS Emblem (2-Team PK Mode) -->
+        <div id="pickerVsBadge" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10">
+          <div class="px-5 py-2 rounded-2xl bg-black/80 border-2 border-[#ff1f8e] shadow-[0_0_36px_rgba(255,31,142,0.9)] font-hud font-black italic text-4xl md:text-5xl chrome-text">
+            VS
+          </div>
+        </div>
+
+        <!-- Overlay Team Cards -->
+        <div class="absolute top-4 left-4 right-4 flex items-center justify-center gap-4 pointer-events-none z-10">
+          <div id="pickerCard1" class="px-5 py-2.5 rounded-2xl bg-black/75 border-2 border-[#00e5ff] backdrop-blur-md text-center shadow-2xl">
+            <div class="text-[10px] font-hud tracking-widest text-[#00e5ff]">SELECTED IDOL</div>
+            <div id="pickerName1" class="text-xl md:text-3xl font-black text-white">點擊下方開始隨機抽組！</div>
+            <div id="pickerRole1" class="text-xs font-bold text-zinc-300">沈柏洋政策島風格 3D 軟膠浮島</div>
+          </div>
+          <div id="pickerCard2" class="hidden px-5 py-2.5 rounded-2xl bg-black/75 border-2 border-[#ff1f8e] backdrop-blur-md text-center shadow-2xl">
+            <div class="text-[10px] font-hud tracking-widest text-[#ff1f8e]">PK CHALLENGER</div>
+            <div id="pickerName2" class="text-xl md:text-3xl font-black text-white">等待抽籤...</div>
+            <div id="pickerRole2" class="text-xs font-bold text-zinc-300">沈柏洋政策島風格 3D 軟膠浮島</div>
+          </div>
+        </div>
+
+        <div id="pickerPoolStatus" class="absolute bottom-3 left-4 px-3 py-1 rounded-full bg-black/70 border border-white/15 text-xs font-hud text-zinc-300 pointer-events-none">
+          剩餘未抽組別：6 / 6
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex-none px-4 py-3 bg-[#10101e] border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-bold text-zinc-400 mr-1">切換舞步：</span>
+          <button data-dance="groove" class="dance-btn px-3 py-2 rounded-xl text-xs md:text-sm font-black border border-white bg-[#00e5ff] text-black transition">💃 打歌律動</button>
+          <button data-dance="jump" class="dance-btn px-3 py-2 rounded-xl text-xs md:text-sm font-black border border-white/20 bg-white/5 text-white hover:bg-white/15 transition">⚡ 炸場跳躍</button>
+          <button data-dance="heart" class="dance-btn px-3 py-2 rounded-xl text-xs md:text-sm font-black border border-white/20 bg-white/5 text-white hover:bg-white/15 transition">💖 結尾比心</button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="pickerSendPkBtn" class="hidden px-4 py-2.5 rounded-xl bg-[#00e5ff]/20 hover:bg-[#00e5ff] hover:text-black border border-[#00e5ff] text-[#00e5ff] font-black text-xs md:text-sm transition">
+            ⚔️ 直接派這兩組打 Stage 1 PK
+          </button>
+          <button id="pickerSpinBtn" class="pad-lime px-7 py-2.5 rounded-xl font-black text-base md:text-lg tracking-wide transition hover:scale-105">
+            🔥 開始隨機抽組 SPIN！
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <script>
+    /*************************************************************************
+     * 1. 龍騰版高一上第九課・琦君〈髻〉完整題庫與 8 組偶像設定
+     *************************************************************************/
+    const DEFAULT_TEAMS = [
+      { name: '隊伍 1｜桃紅星光', color: '#ff1f8e', role: '雙丸子頭＋星星發光應援棒' },
+      { name: '隊伍 2｜電光護目', color: '#00e5ff', role: 'Y2K 銀色護目鏡＋耳麥酷妹' },
+      { name: '隊伍 3｜萊姆饒舌', color: '#c8ff00', role: '漁夫帽＋街頭饒舌麥克風' },
+      { name: '隊伍 4｜星光貝雷', color: '#c084fc', role: '貝雷帽＋蝴蝶結主唱' },
+      { name: '隊伍 5｜落日貓耳', color: '#ff7a00', role: '貓耳發光耳機＋酷炫偶像' },
+      { name: '隊伍 6｜皇室高髻', color: '#ffd700', role: '古典高髮髻＋皇冠（致敬〈髻〉）' },
+      { name: '隊伍 7｜薄荷主舞', color: '#2dd4bf', role: '鴨舌帽＋墨鏡主舞' },
+      { name: '隊伍 8｜櫻花雙馬尾', color: '#fb7185', role: '雙馬尾＋愛心應援棒' }
+    ];
+
+    const STAGE1_CARDS = [
+      // 10 母親 cards
+      { text: '鮑魚頭', answer: 'mother' },
+      { text: '刨花水', answer: 'mother' },
+      { text: '桂花油', answer: 'mother' },
+      { text: '對鏡自己挽髻', answer: 'mother' },
+      { text: '端莊樸素', answer: 'mother' },
+      { text: '默默忍耐', answer: 'mother' },
+      { text: '發白稀疏', answer: 'mother' },
+      { text: '不施脂粉', answer: 'mother' },
+      { text: '安守正室本分', answer: 'mother' },
+      { text: '溫柔敦厚包容', answer: 'mother' },
+      // 10 姨娘 cards
+      { text: '橫愛司髻', answer: 'concubine' },
+      { text: '鳳凰髻', answer: 'concubine' },
+      { text: '羽扇髻', answer: 'concubine' },
+      { text: '劉嫂代梳', answer: 'concubine' },
+      { text: '巴黎香水', answer: 'concubine' },
+      { text: '摩登燙髮', answer: 'concubine' },
+      { text: '烏黑柔亮秀髮', answer: 'concubine' },
+      { text: '天天換新花樣', answer: 'concubine' },
+      { text: '閃亮珠花裝飾', answer: 'concubine' },
+      { text: '年輕得寵嬌姿', answer: 'concubine' }
+    ];
+
+    const STAGE2_QUESTIONS = [
+      {
+        q: '1. 童年時期的「我」看到姨娘每天變換髮髻時，內心有什麼矛盾的心理？',
+        options: [
+          '覺得姨娘太浮誇，完全不願意正眼看她',
+          '心裡雖站在母親這邊怨恨姨娘，卻又忍不住覺得她漂亮時髦',
+          '要求母親也去找劉嫂梳鳳凰髻來反擊姨娘',
+          '認為姨娘浪費家裡的錢，向父親告狀'
+        ],
+        correct: 1,
+        clue: '課文依據：童年的「我」心裡雖替母親抱不平而討厭姨娘，但孩子天性愛美，看到姨娘亮麗多變的時髦髮髻仍忍不住偷偷欣賞。'
+      },
+      {
+        q: '2. 面對年輕貌美、天天變換髮髻爭寵的姨娘，母親採取了怎樣的態度與反應？',
+        options: [
+          '大吵大鬧，要求父親把姨娘送回杭州',
+          '也開始購買法國香水與洋裝與姨娘一較高下',
+          '依然梳著樸素鮑魚頭，默默忍耐、幽怨卻安守本分',
+          '帶著「我」離家出走，從此不再與父親聯絡'
+        ],
+        correct: 2,
+        clue: '課文依據：母親始終梳著端莊樸素的鮑魚頭、抹刨花水與桂花油，面對父親偏心與姨娘炫耀，只是默默隱忍、獨自承受幽怨。'
+      },
+      {
+        q: '3. 母親與姨娘之間長年緊繃的「情敵對立」，是在哪兩個關鍵轉折後轉為相依為命？',
+        options: [
+          '劉嫂辭職離開、兩人合夥做生意之後',
+          '父親過世、兩人一同來到臺灣之後',
+          '姨娘主動下跪道歉、歸還所有珠花首飾之後',
+          '「我」長大結婚、要求兩人簽下和解約定之後'
+        ],
+        correct: 1,
+        clue: '課文依據：父親過世使爭寵對象消失，兩人又同赴臺灣異鄉共度孤寂晚年，過去的對立在共同命運中徹底化解為彼此依靠。'
+      },
+      {
+        q: '4. 姨娘晚年來到臺灣後，她的頭髮與心境出現了什麼巨大的轉變？',
+        options: [
+          '依然每天上美容院燙最時髦的捲髮以維持尊嚴',
+          '決定落髮出家，從此獨自住在深山寺院',
+          '頭髮稀疏花白，不再刻意爭豔，反而主動體貼照顧母親',
+          '因懷念年輕風光而整日怨天尤人、冷落母親'
+        ],
+        correct: 2,
+        clue: '課文依據：晚年姨娘的烏黑秀髮變得稀疏花白，褪去昔日的嬌縱與爭豔，反而細心體貼、盡力照顧年邁體弱的母親。'
+      },
+      {
+        q: '5. 作者全文緊扣「髻」與頭髮的變化來寫，這在文章結構上發揮了什麼核心作用？',
+        options: [
+          '單純記錄民國初年江南地區的美容流行史',
+          '作為全文線索（文眼），串聯時間流逝、人物對比與情感轉變',
+          '用來炫耀作者對各種復古髮型的專業研究',
+          '為了增加文章篇幅，反覆描寫同一件生活瑣事'
+        ],
+        correct: 1,
+        clue: '課文依據：「髻」是貫穿全文的文眼與線索，串起青春到衰老的時間推移，也見證兩位女性從對立到相依的命運轉折。'
+      },
+      {
+        q: '6. 課文寫姨娘由「劉嫂代梳」各種花式髮髻，與母親「對鏡自己挽髻」形成強烈對比，這展現了什麼寫作手法與效果？',
+        options: [
+          '誇飾法：強調劉嫂的梳頭手藝天下第一',
+          '映襯法：凸顯兩人受寵程度、生活處境與性格氣質的懸殊差異',
+          '譬喻法：將母親比喻成鏡子，將姨娘比喻成花朵',
+          '排比法：營造緊湊熱鬧的家庭聚會氣氛'
+        ],
+        correct: 1,
+        clue: '課文依據：以「劉嫂代梳花式髮髻」對照「母親孤單對鏡挽鮑魚頭」，運用映襯手法深刻凸顯正室的落寞與偏房的得寵。'
+      }
+    ];
+
+    const STAGE3_QUESTIONS = [
+      {
+        q: '1. 【結尾主旨體悟】課文最後，作者輕撫姨娘稀疏的白髮，為何不再怨恨反而感到平靜？這展現了琦君散文怎樣的風格？',
+        options: [
+          '因為母親曾交代不准記恨，展現「盲目順從」的傳統觀念',
+          '看透青春、美貌與恩怨終將隨歲月消逝，展現「溫柔敦厚」的體諒與寬容',
+          '因為來到臺灣後社會不再流行梳髻，舊時代的爭執已無討論價值',
+          '因為姨娘把積蓄留給了作者，展現「現實功利」的人際轉折'
+        ],
+        correct: 1,
+        explain: '解析：「這世間，有什麼是永久的呢？」時間洗去青春與怨恨，作者體悟到兩位女性同為舊時代命運下的受苦者，展現溫柔敦厚的寬容。'
+      },
+      {
+        q: '2. 【氣味意象象徵】母親的「桂花油、刨花水」與姨娘的「巴黎香水」，在課文中除了寫實外，更象徵了什麼深層對比？',
+        options: [
+          '單純比較國產商品與進口商品的價格高低',
+          '象徵傳統古典的內斂溫婉 vs. 現代摩登的張揚外放，以及鄉土與都會的文化碰撞',
+          '暗示母親對花香過敏，而姨娘有收藏名牌香水的癖好',
+          '象徵兩人分別代表農業社會與工業革命的經濟階級對立'
+        ],
+        correct: 1,
+        explain: '解析：桂花油淡雅清香象徵母親傳統內斂的東方溫婉；巴黎香水濃郁時髦象徵姨娘摩登張揚的都會氣息，是極精妙的感官映襯。'
+      },
+      {
+        q: '3. 【命題藝術效果】作者不以〈母親與姨娘〉為題，而以〈髻〉命題，最核心的藝術考量是什麼？',
+        options: [
+          '刻意製造懸疑，讓讀者完全猜不到文章在寫什麼人',
+          '以小見大，藉具體的「髻」承載抽象的青春、恩怨、歲月與和解，含蓄而餘韻無窮',
+          '因為作者忘記姨娘的真實姓名，只好用髮型代替',
+          '為了讓標題字數精簡，方便刊登在報紙副刊版面上'
+        ],
+        correct: 1,
+        explain: '解析：以〈髻〉命題達成「以小見大、託物寄情」的藝術效果，將數十年的愛恨滄桑凝聚在一縷青絲與白髮之間，含蓄動人。'
+      }
+    ];
+
+    /*************************************************************************
+     * 2. WEB AUDIO K-POP SYNTHESIZER & SFX ENGINE
+     *************************************************************************/
+    class KpopAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.compressor = null;
+        this.noiseBuffer = null;
+        this.isPlaying = false;
+        this.useCustomMp3 = false;
+        this.track = 'RUNWAY';
+        this.volume = 0.72;
+        this.step = 0;
+        this.nextNoteTime = 0;
+        this.timerID = null;
+        this.customAudio = document.getElementById('customAudioEl');
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
+          this.compressor.ratio.setValueAtTime(5, this.ctx.currentTime);
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+
+          this.compressor.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+
+          const len = this.ctx.sampleRate * 0.5;
+          this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      setVolume(v) {
+        this.volume = Math.max(0, Math.min(1, parseFloat(v)));
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+        }
+        this.customAudio.volume = this.volume;
+      }
+
+      setTrack(name) {
+        this.track = name;
+        const sel = document.getElementById('trackSelect');
+        if (sel) sel.value = name;
+      }
+
+      loadCustomMp3(file) {
+        this.init();
+        this.customAudio.src = URL.createObjectURL(file);
+        this.customAudio.volume = this.volume;
+        this.useCustomMp3 = true;
+        this.stopSynth();
+        this.isPlaying = true;
+        this.customAudio.play().catch(() => {});
+        document.getElementById('switchSynthBtn').classList.remove('hidden');
+        this.updateHud();
+      }
+
+      switchBackToSynth() {
+        this.useCustomMp3 = false;
+        this.customAudio.pause();
+        document.getElementById('switchSynthBtn').classList.add('hidden');
+        if (this.isPlaying) {
+          this.stopSynth();
+          this.step = 0;
+          this.nextNoteTime = this.ctx.currentTime + 0.05;
+          this.timerID = setInterval(() => this.scheduler(), 25);
+        }
+        this.updateHud();
+      }
+
+      start() {
+        this.init();
+        if (this.isPlaying) return;
+        this.isPlaying = true;
+        if (this.useCustomMp3) {
+          this.customAudio.play().catch(() => {});
+        } else {
+          this.step = 0;
+          this.nextNoteTime = this.ctx.currentTime + 0.05;
+          this.timerID = setInterval(() => this.scheduler(), 25);
+        }
+        this.updateHud();
+      }
+
+      stopSynth() {
+        if (this.timerID) { clearInterval(this.timerID); this.timerID = null; }
+      }
+
+      stop() {
+        this.isPlaying = false;
+        this.stopSynth();
+        if (this.useCustomMp3) this.customAudio.pause();
+        this.updateHud();
+      }
+
+      toggle() {
+        if (this.isPlaying) this.stop();
+        else this.start();
+      }
+
+      updateHud() {
+        const icon = document.getElementById('bgmIcon');
+        const eq = document.getElementById('hudEq');
+        if (icon) icon.textContent = this.isPlaying ? '🔊' : '🔇';
+        if (eq) eq.classList.toggle('eq-playing', this.isPlaying);
+      }
+
+      getBpm() {
+        if (this.track === 'RUNWAY') return 122;
+        if (this.track === 'HYPER') return 148;
+        if (this.track === 'TRAP') return 134;
+        if (this.track === 'SUSPENSE') return 105;
+        return 122;
+      }
+
+      scheduler() {
+        while (this.nextNoteTime < this.ctx.currentTime + 0.1) {
+          this.scheduleStep(this.step, this.nextNoteTime);
+          this.nextNoteTime += (60.0 / this.getBpm()) / 4.0;
+          this.step = (this.step + 1) % 32;
+        }
+      }
+
+      playKick(t, punch = 1.0, decay = 0.25) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(165 * punch, t);
+        osc.frequency.exponentialRampToValueAtTime(42, t + 0.055);
+        osc.frequency.exponentialRampToValueAtTime(28, t + decay);
+        gain.gain.setValueAtTime(0.95, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + decay);
+        osc.connect(gain); gain.connect(this.compressor);
+        osc.start(t); osc.stop(t + decay + 0.02);
+      }
+
+      playClap(t, vol = 0.52) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.setValueAtTime(1850, t); bp.Q.setValueAtTime(0.9, t);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        src.connect(bp); bp.connect(g); g.connect(this.compressor);
+        src.start(t); src.stop(t + 0.15);
+      }
+
+      playHat(t, open = false, vol = 0.2) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.setValueAtTime(7500, t);
+        const g = this.ctx.createGain();
+        const d = open ? 0.14 : 0.038;
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        src.connect(hp); hp.connect(g); g.connect(this.compressor);
+        src.start(t); src.stop(t + d + 0.01);
+      }
+
+      playBass(t, freq, dur = 0.22, vol = 0.45) {
+        const osc = this.ctx.createOscillator();
+        const lp = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, t);
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(1100, t);
+        lp.frequency.exponentialRampToValueAtTime(160, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(lp); lp.connect(g); g.connect(this.compressor);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      }
+
+      playStab(t, freqs, dur = 0.16, vol = 0.13, type = 'sawtooth') {
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(3500, t);
+        lp.frequency.exponentialRampToValueAtTime(700, t + dur);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        lp.connect(g); g.connect(this.compressor);
+        freqs.forEach((f) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = type; osc.frequency.setValueAtTime(f, t);
+          osc.connect(lp); osc.start(t); osc.stop(t + dur + 0.02);
+        });
+      }
+
+      scheduleStep(s, t) {
+        const s16 = s % 16;
+        if (this.track === 'RUNWAY') {
+          if (s16 % 4 === 0) this.playKick(t, 1.08, 0.24);
+          if (s16 === 4 || s16 === 12) this.playClap(t, 0.52);
+          if (s16 % 4 === 2) this.playHat(t, true, 0.22);
+          else if (s16 % 2 === 1) this.playHat(t, false, 0.12);
+          const bass = { 0: 55, 3: 55, 6: 65.41, 8: 55, 11: 73.42, 14: 61.74 };
+          if (bass[s16]) this.playBass(t, bass[s16], 0.22, 0.44);
+          if (s === 0 || s === 6 || s === 16 || s === 22) this.playStab(t, [220, 261.63, 329.63], 0.16, 0.13);
+          else if (s === 12 || s === 28) this.playStab(t, [196, 246.94, 293.66], 0.16, 0.13);
+        } else if (this.track === 'HYPER') {
+          if ([0, 3, 6, 8, 10, 12, 14].includes(s16)) this.playKick(t, 1.12, 0.17);
+          if (s16 === 4 || s16 === 12) this.playClap(t, 0.5);
+          if (s16 % 2 === 0) this.playHat(t, s16 === 6 || s16 === 14, 0.18);
+          const arp = [440, 523.25, 659.25, 587.33, 440, 523.25, 783.99, 659.25];
+          if (s16 % 2 === 0) this.playStab(t, [arp[(s16 / 2) % arp.length]], 0.1, 0.13, 'square');
+          if (s16 === 0 || s16 === 8) this.playBass(t, s < 16 ? 65.41 : 73.42, 0.24, 0.38);
+        } else if (this.track === 'TRAP') {
+          if (s16 === 0 || s16 === 7 || s16 === 10) this.playKick(t, 1.18, 0.34);
+          if (s16 === 8) this.playClap(t, 0.65);
+          if (s16 === 14 || s16 === 15) {
+            this.playHat(t, false, 0.18); this.playHat(t + 0.05, false, 0.15);
+          } else if (s16 % 2 === 0) this.playHat(t, false, 0.18);
+          if (s === 0 || s === 16) this.playBass(t, 49.0, 0.42, 0.5);
+          if (s === 10 || s === 26) this.playBass(t, 58.27, 0.26, 0.44);
+          if (s16 === 0 || s16 === 3) this.playStab(t, [196, 233.08, 293.66], 0.22, 0.14);
+        } else if (this.track === 'SUSPENSE') {
+          if (s16 === 0 || s16 === 3) this.playKick(t, 0.88, 0.36);
+          if (s16 === 0) this.playStab(t, [146.83, 220, 261.63, 329.63], 0.85, 0.1, 'triangle');
+          if (s16 === 8 || s16 === 12) this.playHat(t, false, 0.08);
+        }
+      }
+
+      sfxCorrect() {
+        this.init();
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(f, now + i * 0.05);
+          g.gain.setValueAtTime(0.32, now + i * 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.32);
+          osc.connect(g); g.connect(this.compressor);
+          osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.34);
+        });
+      }
+
+      sfxDdaeng() {
+        this.init();
+        const now = this.ctx.currentTime;
+        [330, 311.13, 233.08].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, now + idx * 0.03);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.32);
+          g.gain.setValueAtTime(0.25, now + idx * 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(g); g.connect(this.compressor);
+          osc.start(now + idx * 0.03); osc.stop(now + 0.36);
+        });
+      }
+
+      sfxTick(pitch = 1.0) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(860 * pitch, now);
+        g.gain.setValueAtTime(0.3, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(g); g.connect(this.compressor);
+        osc.start(now); osc.stop(now + 0.1);
+      }
+
+      sfxGo() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'square'; osc.frequency.setValueAtTime(1318.5, now);
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(g); g.connect(this.compressor);
+        osc.start(now); osc.stop(now + 0.32);
+      }
+
+      sfxFanfare() {
+        this.init();
+        const now = this.ctx.currentTime;
+        [
+          { t: 0.0, f: [523.25, 659.25, 783.99] },
+          { t: 0.15, f: [587.33, 739.99, 880.0] },
+          { t: 0.3, f: [659.25, 783.99, 1046.5] },
+          { t: 0.46, f: [523.25, 659.25, 783.99, 1046.5, 1318.5] }
+        ].forEach((c) => this.playStab(now + c.t, c.f, 0.52, 0.16, 'sawtooth'));
+        this.playKick(now + 0.46, 1.25, 0.46);
+      }
+
+      sfxShutter() {
+        this.init();
+        const now = this.ctx.currentTime;
+        this.playClap(now, 0.72);
+        this.playHat(now + 0.03, false, 0.45);
+      }
+    }
+
+    const audio = new KpopAudioEngine();
+
+    /*************************************************************************
+     * 3. THREE.JS 3D K-POP CHIBI IDOL + POLICY ISLAND FLOATING STAGE
+     *************************************************************************/
+    class Idol3DStage {
+      constructor(canvasEl) {
+        this.canvas = canvasEl;
+        this.isWebGL = false;
+        this.rafId = null;
+        this.clock = null;
+        this.danceMode = 'groove';
+        this.slots = [];
+        this.confetti = [];
+        this.hearts = [];
+        this.dragRotY = 0;
+        this.isDragging = false;
+        this.lastPointerX = 0;
+        this.resizeObserver = null;
+
+        this.initScene();
+        this.bindInteraction();
+      }
+
+      initScene() {
+        if (typeof THREE === 'undefined') return;
+        try {
+          this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.shadowMap.enabled = true;
+          this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          this.isWebGL = true;
+        } catch (e) {
+          this.isWebGL = false;
+          return;
+        }
+
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 100);
+        this.camera.position.set(0, 2.3, 6.0);
+        this.camera.lookAt(0, 0.85, 0);
+
+        // Soft studio clay/vinyl lighting
+        this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3b3559, 1.18));
+
+        const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.05);
+        keyLight.position.set(3.5, 7.5, 5.5);
+        keyLight.castShadow = true;
+        this.scene.add(keyLight);
+
+        const rimPink = new THREE.PointLight(0xff1f8e, 2.0, 22);
+        rimPink.position.set(-5, 3.2, -2.5);
+        this.scene.add(rimPink);
+
+        const rimCyan = new THREE.PointLight(0x00e5ff, 2.0, 22);
+        rimCyan.position.set(5, 3.2, -2.5);
+        this.scene.add(rimCyan);
+
+        this.stageGroup = new THREE.Group();
+        this.scene.add(this.stageGroup);
+        this.clock = new THREE.Clock();
+
+        if (window.ResizeObserver && this.canvas.parentElement) {
+          this.resizeObserver = new ResizeObserver(() => this.resize());
+          this.resizeObserver.observe(this.canvas.parentElement);
+        }
+      }
+
+      bindInteraction() {
+        this.canvas.addEventListener('pointerdown', (e) => {
+          this.isDragging = true;
+          this.lastPointerX = e.clientX;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!this.isDragging) return;
+          const dx = e.clientX - this.lastPointerX;
+          this.lastPointerX = e.clientX;
+          this.dragRotY += dx * 0.012;
+        });
+        window.addEventListener('pointerup', () => { this.isDragging = false; });
+      }
+
+      resize() {
+        if (!this.isWebGL || !this.canvas.parentElement) return;
+        const w = this.canvas.parentElement.clientWidth;
+        const h = this.canvas.parentElement.clientHeight;
+        if (w < 10 || h < 10) return;
+        this.renderer.setSize(w, h, false);
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+      }
+
+      clayMat(color, rough = 0.34, metal = 0.08, emissive = 0x000000, emInt = 0.6) {
+        return new THREE.MeshStandardMaterial({
+          color, roughness: rough, metalness: metal,
+          emissive, emissiveIntensity: emissive ? emInt : 0
+        });
+      }
+
+      buildFloatingIsland(accentColor) {
+        const group = new THREE.Group();
+
+        const topPlatform = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.32, 1.24, 0.24, 32),
+          this.clayMat(0x23253c, 0.3, 0.14)
+        );
+        topPlatform.position.y = -0.12;
+        topPlatform.receiveShadow = true;
+        group.add(topPlatform);
+
+        const neonRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.31, 0.055, 14, 48),
+          this.clayMat(accentColor, 0.2, 0.1, accentColor, 0.8)
+        );
+        neonRing.rotation.x = Math.PI / 2;
+        neonRing.position.y = -0.01;
+        group.add(neonRing);
+
+        // Low-poly faceted inverted rock base (Policy Island signature)
+        const rockBase = new THREE.Mesh(
+          new THREE.ConeGeometry(1.22, 1.15, 7),
+          this.clayMat(0x6d5d7a, 0.65, 0.05)
+        );
+        rockBase.rotation.x = Math.PI;
+        rockBase.position.y = -0.8;
+        group.add(rockBase);
+
+        // Mini speakers
+        [-0.95, 0.95].forEach((sx) => {
+          const spk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.2), this.clayMat(0x161724, 0.35, 0.3));
+          spk.position.set(sx, 0.15, -0.55);
+          spk.rotation.y = sx > 0 ? -0.45 : 0.45;
+          group.add(spk);
+          const woofer = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 16), this.clayMat(accentColor, 0.2, 0.2, accentColor, 0.65));
+          woofer.rotation.x = Math.PI / 2;
+          woofer.position.set(0, 0.02, 0.1);
+          spk.add(woofer);
+        });
+
+        // Floating puffy clouds & glowing stars
+        const floaters = [];
+        for (let i = 0; i < 6; i++) {
+          let m;
+          if (i % 2 === 0) {
+            m = new THREE.Group();
+            const cMat = this.clayMat(0xffffff, 0.48, 0.02, 0x222233, 0.15);
+            const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), cMat);
+            const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), cMat);
+            c2.position.set(0.09, -0.02, 0);
+            const c3 = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), cMat);
+            c3.position.set(-0.09, -0.02, 0);
+            m.add(c1, c2, c3);
+          } else {
+            m = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.085, 0),
+              this.clayMat(accentColor, 0.2, 0.2, accentColor, 0.75)
+            );
+          }
+          const angle = (i / 6) * Math.PI * 2;
+          m.position.set(Math.cos(angle) * 1.55, 0.38 + (i % 3) * 0.42, Math.sin(angle) * 1.55);
+          m.userData = { angle, radius: 1.52 + (i % 2) * 0.15, baseY: m.position.y, speed: 0.72 + (i % 3) * 0.2 };
+          group.add(m);
+          floaters.push(m);
+        }
+
+        return { group, floaters };
+      }
+
+      buildIdol(styleIdx) {
+        const idx = styleIdx % 8;
+        const configs = [
+          { accent: 0xff1f8e, hair: 0x24172b, outfit: 0xff1f8e, bottom: 0x181824, style: 'buns', prop: 'star' },
+          { accent: 0x00e5ff, hair: 0x7dd3fc, outfit: 0x00e5ff, bottom: 0x1e293b, style: 'goggles', prop: 'orb' },
+          { accent: 0xc8ff00, hair: 0x24201a, outfit: 0xc8ff00, bottom: 0x1f2421, style: 'bucket', prop: 'mic' },
+          { accent: 0xc084fc, hair: 0x2e1a3d, outfit: 0xa855f7, bottom: 0x1e152e, style: 'beret', prop: 'orb' },
+          { accent: 0xff7a00, hair: 0x3b2316, outfit: 0xff7a00, bottom: 0x1c1917, style: 'catears', prop: 'star' },
+          { accent: 0xffd700, hair: 0x181216, outfit: 0xeab308, bottom: 0x111116, style: 'crownbun', prop: 'star' },
+          { accent: 0x2dd4bf, hair: 0x2b2320, outfit: 0x2dd4bf, bottom: 0xf1f5f9, style: 'capshades', prop: 'orb' },
+          { accent: 0xfb7185, hair: 0x331c24, outfit: 0xf43f5e, bottom: 0x18181b, style: 'twintails', prop: 'heart' }
+        ];
+        const cfg = configs[idx];
+
+        const idol = new THREE.Group();
+        const bodyGroup = new THREE.Group();
+        idol.add(bodyGroup);
+
+        const skinMat = this.clayMat(0xffdfd0, 0.4, 0.02);
+        const hairMat = this.clayMat(cfg.hair, 0.38, 0.06);
+        const outfitMat = this.clayMat(cfg.outfit, 0.3, 0.12);
+        const bottomMat = this.clayMat(cfg.bottom, 0.4, 0.08);
+        const shoeMat = this.clayMat(0xffffff, 0.28, 0.05);
+
+        // Chibi Torso + Skirt/Shorts
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.6, 24), outfitMat);
+        torso.position.y = 0.84;
+        bodyGroup.add(torso);
+
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.43, 0.22, 24), bottomMat);
+        skirt.position.y = 0.55;
+        bodyGroup.add(skirt);
+
+        // Big 2.5-head-ratio Cute Head
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.54;
+        bodyGroup.add(headGroup);
+
+        headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.52, 32, 32), skinMat));
+
+        // Glossy Eyes + Catchlights
+        const eyeMat = this.clayMat(0x111118, 0.08, 0.2);
+        const shineMat = this.clayMat(0xffffff, 0.1, 0.1, 0xffffff, 0.9);
+        [-0.19, 0.19].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 16), eyeMat);
+          eye.position.set(ex, 0.02, 0.45);
+          eye.scale.set(1, 1.15, 0.6);
+          headGroup.add(eye);
+          const shine = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), shineMat);
+          shine.position.set(ex + 0.028, 0.058, 0.495);
+          headGroup.add(shine);
+        });
+
+        // Blush Cheeks
+        const blushMat = this.clayMat(0xff7aa8, 0.55, 0.0);
+        [-0.31, 0.31].forEach((bx) => {
+          const blush = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), blushMat);
+          blush.position.set(bx, -0.09, 0.41);
+          blush.scale.set(1.25, 0.65, 0.4);
+          headGroup.add(blush);
+        });
+
+        // Smile
+        const smile = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.017, 10, 16, Math.PI), this.clayMat(0xd9536f, 0.4));
+        smile.position.set(0, -0.11, 0.475);
+        smile.rotation.z = Math.PI;
+        headGroup.add(smile);
+
+        // Hair Cap
+        const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.548, 28, 28, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+        hairCap.rotation.x = -0.15;
+        headGroup.add(hairCap);
+
+        // 8 Distinct Hairstyles & Accessories
+        if (cfg.style === 'buns') {
+          [-0.42, 0.42].forEach((bx) => {
+            const bun = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 20), hairMat);
+            bun.position.set(bx, 0.42, -0.05);
+            headGroup.add(bun);
+          });
+        } else if (cfg.style === 'goggles') {
+          const goggles = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.2, 0.14), this.clayMat(0xe2e8f0, 0.1, 0.88));
+          goggles.position.set(0, 0.18, 0.46);
+          headGroup.add(goggles);
+          const mic = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), this.clayMat(0x111118, 0.2));
+          mic.position.set(0.32, -0.12, 0.44);
+          headGroup.add(mic);
+        } else if (cfg.style === 'bucket') {
+          const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.28, 24), outfitMat);
+          hatTop.position.y = 0.45;
+          headGroup.add(hatTop);
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.68, 0.1, 24), outfitMat);
+          brim.position.y = 0.3;
+          headGroup.add(brim);
+        } else if (cfg.style === 'beret') {
+          const beret = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 16), outfitMat);
+          beret.scale.set(1.18, 0.42, 1.18);
+          beret.position.set(0.08, 0.48, -0.02);
+          beret.rotation.z = -0.22;
+          headGroup.add(beret);
+          const bow = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.08), this.clayMat(0xffffff, 0.25));
+          bow.position.set(0, -0.45, 0.36);
+          headGroup.add(bow);
+        } else if (cfg.style === 'catears') {
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.048, 10, 24, Math.PI), outfitMat);
+          band.position.y = 0.08;
+          headGroup.add(band);
+          [-0.32, 0.32].forEach((cx) => {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.23, 4), this.clayMat(cfg.accent, 0.2, 0.1, cfg.accent, 0.65));
+            ear.position.set(cx, 0.58, 0);
+            ear.rotation.z = cx > 0 ? -0.35 : 0.35;
+            headGroup.add(ear);
+          });
+        } else if (cfg.style === 'crownbun') {
+          const topBun = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), hairMat);
+          topBun.position.set(0, 0.58, -0.05);
+          headGroup.add(topBun);
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.17, 6), this.clayMat(0xffd700, 0.2, 0.85, 0xaa7700, 0.45));
+          crown.position.set(0, 0.8, -0.02);
+          headGroup.add(crown);
+        } else if (cfg.style === 'capshades') {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48), outfitMat);
+          cap.position.y = 0.06;
+          headGroup.add(cap);
+          const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.06, 20, 1, false, -0.8, 1.6), outfitMat);
+          visor.position.set(0, 0.22, 0.26);
+          headGroup.add(visor);
+          const shades = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.16, 0.12), this.clayMat(0x0f172a, 0.1, 0.7));
+          shades.position.set(0, 0.03, 0.48);
+          headGroup.add(shades);
+        } else if (cfg.style === 'twintails') {
+          [-0.48, 0.48].forEach((tx) => {
+            const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.09, 0.62, 14), hairMat);
+            tail.position.set(tx, -0.08, -0.05);
+            tail.rotation.z = tx > 0 ? -0.25 : 0.25;
+            headGroup.add(tail);
+          });
+        }
+
+        // Arms
+        const makeArm = (side) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.42, 1.04, 0);
+          const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.4, 16), outfitMat);
+          limb.position.y = -0.18;
+          pivot.add(limb);
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), skinMat);
+          hand.position.y = -0.38;
+          pivot.add(hand);
+          return pivot;
+        };
+        const leftArm = makeArm(-1);
+        const rightArm = makeArm(1);
+        bodyGroup.add(leftArm, rightArm);
+
+        // Glowing Lightstick or Mic in right hand
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.34, 12), this.clayMat(cfg.prop === 'mic' ? 0x1e293b : 0xffffff, 0.2));
+        handle.position.set(0, -0.44, 0.14);
+        handle.rotation.x = Math.PI / 2.5;
+        rightArm.add(handle);
+
+        const tipGeo = cfg.prop === 'star'
+          ? new THREE.OctahedronGeometry(0.135, 0)
+          : new THREE.SphereGeometry(0.125, 16, 16);
+        const tipColor = cfg.prop === 'mic' ? 0x94a3b8 : cfg.accent;
+        const tip = new THREE.Mesh(tipGeo, this.clayMat(tipColor, 0.15, 0.2, cfg.prop === 'mic' ? 0x000000 : cfg.accent, 0.85));
+        tip.position.set(0, -0.52, 0.28);
+        rightArm.add(tip);
+
+        // Legs + Chunky White Sneakers
+        const makeLeg = (side) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.17, 0.46, 0);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.32, 16), bottomMat);
+          leg.position.y = -0.16;
+          pivot.add(leg);
+          const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), shoeMat);
+          shoe.scale.set(1.0, 0.72, 1.35);
+          shoe.position.set(0, -0.34, 0.05);
+          pivot.add(shoe);
+          return pivot;
+        };
+        const leftLeg = makeLeg(-1);
+        const rightLeg = makeLeg(1);
+        bodyGroup.add(leftLeg, rightLeg);
+
+        idol.userData = { bodyGroup, headGroup, leftArm, rightArm, leftLeg, rightLeg };
+        return idol;
+      }
+
+      setIdols(teamIndices) {
+        if (!this.isWebGL) return;
+        while (this.stageGroup.children.length > 0) {
+          this.stageGroup.remove(this.stageGroup.children[0]);
+        }
+        this.slots = [];
+        this.dragRotY = 0;
+
+        const isDual = teamIndices.length === 2;
+        this.camera.position.set(0, isDual ? 2.45 : 2.2, isDual ? 7.8 : 5.6);
+        this.camera.lookAt(0, 0.85, 0);
+
+        teamIndices.forEach((teamIdx, i) => {
+          const colorHex = parseInt((state.teams[teamIdx]?.color || '#ff1f8e').replace('#', ''), 16);
+          const root = new THREE.Group();
+          root.position.x = isDual ? (i === 0 ? -1.95 : 1.95) : 0;
+
+          const island = this.buildFloatingIsland(colorHex);
+          root.add(island.group);
+
+          const idol = this.buildIdol(teamIdx);
+          if (isDual) idol.rotation.y = i === 0 ? 0.35 : -0.35;
+          root.add(idol);
+
+          this.stageGroup.add(root);
+          this.slots.push({ root, idol, floaters: island.floaters, phase: i * 1.4 });
+        });
+      }
+
+      burstConfetti() {
+        if (!this.isWebGL) return;
+        const colors = [0xff1f8e, 0x00e5ff, 0xc8ff00, 0xffd700, 0xffffff];
+        for (let i = 0; i < 48; i++) {
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(0.11, 0.11, 0.02),
+            this.clayMat(colors[i % colors.length], 0.2, 0.1, colors[i % colors.length], 0.65)
+          );
+          m.position.set((Math.random() - 0.5) * 2.6, 1.8 + Math.random() * 0.8, (Math.random() - 0.5) * 1.5);
+          m.userData = {
+            vx: (Math.random() - 0.5) * 0.12,
+            vy: 0.06 + Math.random() * 0.11,
+            vz: (Math.random() - 0.5) * 0.12,
+            life: 1.0
+          };
+          this.scene.add(m);
+          this.confetti.push(m);
+        }
+      }
+
+      spawnHeart(xOffset = 0) {
+        if (!this.isWebGL || this.hearts.length > 26) return;
+        const m = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.095, 0),
+          this.clayMat(0xff1f8e, 0.2, 0.1, 0xff1f8e, 0.92)
+        );
+        m.position.set(xOffset + (Math.random() - 0.5) * 1.1, 1.5 + Math.random() * 0.6, (Math.random() - 0.5) * 0.6);
+        m.userData = { vy: 0.022 + Math.random() * 0.015, life: 1.0 };
+        this.scene.add(m);
+        this.hearts.push(m);
+      }
+
+      setDance(mode) { this.danceMode = mode; }
+
+      start() {
+        if (!this.isWebGL) return;
+        this.resize();
+        if (this.rafId) return;
+        const loop = () => {
+          this.rafId = requestAnimationFrame(loop);
+          this.resize();
+          const t = this.clock.getElapsedTime();
+
+          this.slots.forEach((slot) => {
+            const { bodyGroup, headGroup, leftArm, rightArm, leftLeg, rightLeg } = slot.idol.userData;
+            const beat = t * 8.4 + slot.phase;
+
+            slot.root.position.y = Math.sin(t * 2.1 + slot.phase) * 0.09;
+            slot.floaters.forEach((f) => {
+              const a = f.userData.angle + t * f.userData.speed;
+              f.position.x = Math.cos(a) * f.userData.radius;
+              f.position.z = Math.sin(a) * f.userData.radius;
+              f.position.y = f.userData.baseY + Math.sin(t * 2.8 + a) * 0.12;
+              f.rotation.y += 0.03;
+            });
+
+            if (this.danceMode === 'spin') {
+              slot.root.rotation.y += 0.28;
+              bodyGroup.position.y = Math.abs(Math.sin(beat * 1.5)) * 0.24;
+              leftArm.rotation.z = -2.2;
+              rightArm.rotation.z = 2.2;
+            } else {
+              slot.root.rotation.y = this.dragRotY;
+              if (this.danceMode === 'groove') {
+                bodyGroup.position.y = Math.abs(Math.sin(beat)) * 0.16;
+                bodyGroup.rotation.z = Math.sin(beat * 0.5) * 0.12;
+                bodyGroup.rotation.y = Math.sin(beat * 0.5) * 0.26;
+                headGroup.rotation.z = -Math.sin(beat * 0.5) * 0.14;
+                headGroup.rotation.x = Math.sin(beat) * 0.08;
+                leftArm.rotation.z = -0.6 - Math.abs(Math.sin(beat * 0.5)) * 1.55;
+                rightArm.rotation.z = 0.6 + Math.abs(Math.cos(beat * 0.5)) * 1.55;
+                leftArm.rotation.x = Math.sin(beat) * 0.42;
+                rightArm.rotation.x = -Math.sin(beat) * 0.42;
+                leftLeg.rotation.x = Math.sin(beat) * 0.3;
+                rightLeg.rotation.x = -Math.sin(beat) * 0.3;
+              } else if (this.danceMode === 'jump') {
+                const j = Math.max(0, Math.sin(beat * 1.15));
+                bodyGroup.position.y = j * 0.48;
+                bodyGroup.rotation.y = Math.sin(beat * 0.55) * 0.65;
+                bodyGroup.rotation.z = 0;
+                headGroup.rotation.z = Math.sin(beat) * 0.12;
+                leftArm.rotation.z = -2.35 + Math.sin(beat * 2) * 0.28;
+                rightArm.rotation.z = 2.35 - Math.sin(beat * 2) * 0.28;
+                leftArm.rotation.x = 0; rightArm.rotation.x = 0;
+                leftLeg.rotation.x = j * 0.45; rightLeg.rotation.x = -j * 0.35;
+              } else if (this.danceMode === 'heart') {
+                bodyGroup.position.y = Math.abs(Math.sin(beat * 0.7)) * 0.09;
+                bodyGroup.rotation.z = Math.sin(beat * 0.4) * 0.1;
+                bodyGroup.rotation.y = Math.sin(beat * 0.35) * 0.15;
+                headGroup.rotation.z = Math.sin(beat * 0.4) * 0.18;
+                leftArm.rotation.z = -2.55; rightArm.rotation.z = 2.55;
+                leftArm.rotation.x = 0.2; rightArm.rotation.x = 0.2;
+                leftLeg.rotation.x = Math.sin(beat * 0.5) * 0.12;
+                rightLeg.rotation.x = -Math.sin(beat * 0.5) * 0.12;
+                if (Math.random() < 0.09) this.spawnHeart(slot.root.position.x);
+              }
+            }
+          });
+
+          for (let i = this.confetti.length - 1; i >= 0; i--) {
+            const c = this.confetti[i];
+            c.position.x += c.userData.vx; c.position.y += c.userData.vy; c.position.z += c.userData.vz;
+            c.userData.vy -= 0.0045; c.rotation.x += 0.12; c.rotation.y += 0.14;
+            c.userData.life -= 0.012;
+            if (c.userData.life <= 0) { this.scene.remove(c); this.confetti.splice(i, 1); }
+          }
+
+          for (let i = this.hearts.length - 1; i >= 0; i--) {
+            const h = this.hearts[i];
+            h.position.y += h.userData.vy; h.rotation.y += 0.08;
+            h.userData.life -= 0.016;
+            h.scale.setScalar(Math.max(0.01, h.userData.life));
+            if (h.userData.life <= 0) { this.scene.remove(h); this.hearts.splice(i, 1); }
+          }
+
+          this.renderer.render(this.scene, this.camera);
+        };
+        loop();
+      }
+
+      stop() {
+        if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+      }
+    }
+
+    let picker3D = null;
+    let winner3D = null;
+
+    /*************************************************************************
+     * 4. GLOBAL GAME STATE
+     *************************************************************************/
+    const state = {
+      screen: 'lobby',
+      teamCount: 6,
+      sortChartByRank: false,
+      teams: [],
+      activeTeamIdx: 0,
+      drawnTeamIds: [],
+
+      picker: { mode: 1, noRepeat: true, pool: [], spinning: false },
+
+      s1: {
+        leftTeamIdx: 0,
+        rightTeamIdx: 1,
+        running: false,
+        timeLeft: 30.0,
+        intervalId: null,
+        left: { score: 0, combo: 0, hits: 0, total: 0, deck: [], idx: 0 },
+        right: { score: 0, combo: 0, hits: 0, total: 0, deck: [], idx: 0 }
+      },
+
+      s2: { qIdx: 0, lockedOptions: new Set(), micTimerId: null, micTimeLeft: 5.0 },
+      s3: { qIdx: 0, revealed: false, picks: {}, wagers: {}, hidePicks: true, results: {} },
+      winner: { fairyInterval: null, confettiRaf: null }
+    };
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function initTeams(count) {
+      state.teamCount = count;
+      const prev = state.teams;
+      state.teams = [];
+      for (let i = 0; i < count; i++) {
+        state.teams.push({
+          id: i,
+          name: prev[i] ? prev[i].name : DEFAULT_TEAMS[i].name,
+          color: DEFAULT_TEAMS[i].color,
+          role: DEFAULT_TEAMS[i].role,
+          score: prev[i] ? prev[i].score : 0
+        });
+      }
+      if (state.activeTeamIdx >= count) state.activeTeamIdx = 0;
+      resetPickerPool();
+      renderLobbyTeams();
+      renderLiveChart();
+      populateS1Selectors();
+      renderS2TeamChips();
+      renderS3Deck();
+    }
+
+    function addTeamScore(teamIdx, delta) {
+      if (!state.teams[teamIdx]) return;
+      state.teams[teamIdx].score = Math.max(0, state.teams[teamIdx].score + delta);
+      renderLiveChart();
+    }
+
+    /*************************************************************************
+     * 5. NAVIGATION, LOBBY & BOTTOM SCOREBOARD
+     *************************************************************************/
+    function switchScreen(name) {
+      if (state.s1.running) stopS1Timer();
+      stopS2MicTimer();
+      stopWinnerEffects();
+
+      state.screen = name;
+      document.querySelectorAll('.screen-panel').forEach((p) => p.classList.add('hidden'));
+      const target = document.getElementById(`screen-${name}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.screen === name;
+        btn.className = active
+          ? 'nav-tab px-2.5 py-1.5 rounded-lg text-xs font-black transition whitespace-nowrap bg-[#c8ff00] text-black shadow-[0_0_12px_rgba(200,255,0,0.45)]'
+          : 'nav-tab px-2.5 py-1.5 rounded-lg text-xs font-black transition whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/10';
+      });
+
+      if (!audio.useCustomMp3) {
+        if (name === 'lobby') audio.setTrack('RUNWAY');
+        else if (name === 'stage1') audio.setTrack('HYPER');
+        else if (name === 'stage2') audio.setTrack('TRAP');
+        else if (name === 'stage3') audio.setTrack('SUSPENSE');
+        else if (name === 'winner') audio.setTrack('RUNWAY');
+      }
+
+      if (name === 'stage1') { populateS1Selectors(); resetS1Display(); }
+      else if (name === 'stage2') { renderS2TeamChips(); renderS2Question(); }
+      else if (name === 'stage3') { renderS3Question(); }
+      else if (name === 'winner') { initWinnerPodium(); }
+    }
+
+    function renderLobbyTeams() {
+      document.querySelectorAll('.count-btn').forEach((b) => {
+        const active = parseInt(b.dataset.count, 10) === state.teamCount;
+        b.className = active
+          ? 'count-btn w-9 h-9 rounded-lg font-hud font-bold border border-white bg-[#00e5ff] text-black'
+          : 'count-btn w-9 h-9 rounded-lg font-hud font-bold border border-white/20 bg-black/60 text-zinc-300 hover:bg-white/10';
+      });
+
+      const grid = document.getElementById('lobbyTeamGrid');
+      grid.innerHTML = state.teams.map((t, idx) => `
+        <div class="flex items-center gap-2.5 bg-black/75 border border-white/15 rounded-xl p-2.5">
+          <span class="w-4 h-4 rounded-full shrink-0" style="background:${t.color}; box-shadow:0 0 10px ${t.color}"></span>
+          <input type="text" data-idx="${idx}" value="${t.name}" maxlength="14"
+            class="team-name-input w-full bg-transparent text-white font-black text-sm md:text-base focus:outline-none border-b border-transparent focus:border-[#c8ff00]" />
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.team-name-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const i = parseInt(e.target.dataset.idx, 10);
+          state.teams[i].name = e.target.value.trim() || `隊伍 ${i + 1}`;
+          renderLiveChart();
+          populateS1Selectors();
+          renderS2TeamChips();
+          renderS3Deck();
+        });
+      });
+    }
+
+    function renderLiveChart() {
+      const dock = document.getElementById('liveChartDock');
+      if (!dock) return;
+      dock.className = state.teamCount <= 4
+        ? 'flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2'
+        : state.teamCount <= 6
+          ? 'flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2'
+          : 'flex-1 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5';
+
+      const maxScore = Math.max(100, ...state.teams.map((t) => t.score));
+      const rankedIds = [...state.teams].sort((a, b) => b.score - a.score).map((t) => t.id);
+      const displayList = state.sortChartByRank
+        ? [...state.teams].sort((a, b) => b.score - a.score)
+        : state.teams;
+
+      dock.innerHTML = displayList.map((t) => {
+        const rank = rankedIds.indexOf(t.id) + 1;
+        const pct = Math.min(100, Math.round((t.score / maxScore) * 100));
+        return `
+          <div class="bg-[#11111d] border ${rank === 1 && t.score > 0 ? 'border-[#c8ff00]' : 'border-white/15'} rounded-xl px-2.5 py-1.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-hud text-[10px] font-bold px-1 rounded bg-black/80" style="color:${t.color}">#${rank}</span>
+                <span class="text-xs font-black truncate text-white">${t.name}</span>
+              </div>
+              <span class="font-hud font-bold text-sm text-[#c8ff00] shrink-0">${t.score}</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <div class="flex-1 h-2 bg-black/80 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${t.color};"></div>
+              </div>
+              <button data-idx="${t.id}" data-d="-50" class="chart-adj w-5 h-5 rounded bg-white/5 hover:bg-[#ff1f8e]/40 text-[10px] font-hud font-bold text-zinc-300">-50</button>
+              <button data-idx="${t.id}" data-d="50" class="chart-adj w-5 h-5 rounded bg-white/5 hover:bg-[#c8ff00]/40 text-[10px] font-hud font-bold text-zinc-300">+50</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      dock.querySelectorAll('.chart-adj').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          addTeamScore(parseInt(btn.dataset.idx, 10), parseInt(btn.dataset.d, 10));
+          audio.sfxTick();
+          if (state.screen === 'stage3') renderS3Deck();
+        });
+      });
+    }
+
+    /*************************************************************************
+     * 6. STAGE 1: 30s DUAL-TOUCH WHITEBOARD PK
+     *************************************************************************/
+    function populateS1Selectors() {
+      const lSel = document.getElementById('s1LeftSelect');
+      const rSel = document.getElementById('s1RightSelect');
+      if (!lSel || !rSel) return;
+      const opts = state.teams.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
+      lSel.innerHTML = opts;
+      rSel.innerHTML = opts;
+      if (state.s1.leftTeamIdx >= state.teams.length) state.s1.leftTeamIdx = 0;
+      if (state.s1.rightTeamIdx >= state.teams.length) state.s1.rightTeamIdx = Math.min(1, state.teams.length - 1);
+      lSel.value = state.s1.leftTeamIdx;
+      rSel.value = state.s1.rightTeamIdx;
+      updateS1Names();
+    }
+
+    function updateS1Names() {
+      document.getElementById('s1LeftName').textContent = state.teams[state.s1.leftTeamIdx]?.name || '左隊';
+      document.getElementById('s1RightName').textContent = state.teams[state.s1.rightTeamIdx]?.name || '右隊';
+    }
+
+    function resetS1Display() {
+      document.getElementById('s1TimerDisplay').textContent = '30.0';
+      document.getElementById('s1LeftScore').textContent = '0';
+      document.getElementById('s1RightScore').textContent = '0';
+      document.getElementById('s1LeftCombo').textContent = '';
+      document.getElementById('s1RightCombo').textContent = '';
+      document.getElementById('s1LeftClue').textContent = '點擊上方開始倒數';
+      document.getElementById('s1RightClue').textContent = '點擊上方開始倒數';
+      document.getElementById('s1ResultOverlay').classList.add('hidden');
+      document.getElementById('s1CountdownOverlay').classList.add('hidden');
+    }
+
+    function stopS1Timer() {
+      state.s1.running = false;
+      if (state.s1.intervalId) { clearInterval(state.s1.intervalId); state.s1.intervalId = null; }
+    }
+
+    function startS1Countdown() {
+      if (state.s1.running) return;
+      audio.init();
+      document.getElementById('s1ResultOverlay').classList.add('hidden');
+      const overlay = document.getElementById('s1CountdownOverlay');
+      const txt = document.getElementById('s1CountdownText');
+      overlay.classList.remove('hidden');
+
+      let c = 3;
+      txt.textContent = c;
+      audio.sfxTick();
+      const cd = setInterval(() => {
+        c--;
+        if (c > 0) { txt.textContent = c; audio.sfxTick(); }
+        else if (c === 0) { txt.textContent = 'GO!'; audio.sfxGo(); }
+        else {
+          clearInterval(cd);
+          overlay.classList.add('hidden');
+          beginS1Round();
+        }
+      }, 650);
+    }
+
+    function beginS1Round() {
+      state.s1.running = true;
+      state.s1.timeLeft = 30.0;
+      state.s1.left = { score: 0, combo: 0, hits: 0, total: 0, deck: shuffleArray(STAGE1_CARDS), idx: 0 };
+      state.s1.right = { score: 0, combo: 0, hits: 0, total: 0, deck: shuffleArray(STAGE1_CARDS), idx: 0 };
+      document.getElementById('s1LeftScore').textContent = '0';
+      document.getElementById('s1RightScore').textContent = '0';
+      document.getElementById('s1LeftCombo').textContent = '';
+      document.getElementById('s1RightCombo').textContent = '';
+      document.getElementById('s1LeftClue').textContent = state.s1.left.deck[0].text;
+      document.getElementById('s1RightClue').textContent = state.s1.right.deck[0].text;
+
+      const startTs = performance.now();
+      state.s1.intervalId = setInterval(() => {
+        const rem = Math.max(0, 30.0 - (performance.now() - startTs) / 1000);
+        state.s1.timeLeft = rem;
+        const el = document.getElementById('s1TimerDisplay');
+        el.textContent = rem.toFixed(1);
+        el.style.color = rem <= 5 ? '#ff1f8e' : '#c8ff00';
+        if (rem <= 0) finishS1Round();
+      }, 60);
+    }
+
+    function spawnS1Pop(side, text, color) {
+      const box = document.getElementById(side === 'left' ? 's1LeftPop' : 's1RightPop');
+      const el = document.createElement('div');
+      el.className = 'score-pop font-hud font-black text-4xl md:text-5xl';
+      el.style.color = color;
+      el.textContent = text;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 720);
+    }
+
+    function handleS1Tap(side, choice) {
+      if (!state.s1.running) return;
+      const p = state.s1[side];
+      const card = p.deck[p.idx];
+      const panel = document.getElementById(side === 'left' ? 's1LeftPanel' : 's1RightPanel');
+      p.total++;
+
+      if (card.answer === choice) {
+        p.hits++;
+        p.combo++;
+        p.score += 20;
+        audio.sfxCorrect();
+        spawnS1Pop(side, p.combo >= 3 ? `+20 🔥x${p.combo}` : '+20', '#c8ff00');
+        panel.style.backgroundColor = 'rgba(200, 255, 0, 0.14)';
+        setTimeout(() => { panel.style.backgroundColor = ''; }, 140);
+      } else {
+        p.combo = 0;
+        p.score = Math.max(0, p.score - 10);
+        audio.sfxDdaeng();
+        spawnS1Pop(side, '-10 땡!', '#ff1f8e');
+        panel.classList.remove('animate-shake');
+        void panel.offsetWidth;
+        panel.classList.add('animate-shake');
+        panel.style.backgroundColor = 'rgba(255, 31, 142, 0.16)';
+        setTimeout(() => { panel.style.backgroundColor = ''; }, 200);
+      }
+
+      document.getElementById(side === 'left' ? 's1LeftScore' : 's1RightScore').textContent = p.score;
+      document.getElementById(side === 'left' ? 's1LeftCombo' : 's1RightCombo').textContent = p.combo >= 2 ? `COMBO x${p.combo}` : '';
+
+      p.idx++;
+      if (p.idx >= p.deck.length) { p.deck = shuffleArray(STAGE1_CARDS); p.idx = 0; }
+      document.getElementById(side === 'left' ? 's1LeftClue' : 's1RightClue').textContent = p.deck[p.idx].text;
+    }
+
+    function finishS1Round() {
+      stopS1Timer();
+      audio.sfxFanfare();
+      const l = state.s1.left;
+      const r = state.s1.right;
+      addTeamScore(state.s1.leftTeamIdx, l.score);
+      addTeamScore(state.s1.rightTeamIdx, r.score);
+
+      document.getElementById('s1ResLeftName').textContent = state.teams[state.s1.leftTeamIdx].name;
+      document.getElementById('s1ResRightName').textContent = state.teams[state.s1.rightTeamIdx].name;
+      document.getElementById('s1ResLeftScore').textContent = `+${l.score}`;
+      document.getElementById('s1ResRightScore').textContent = `+${r.score}`;
+      document.getElementById('s1ResLeftStats').textContent = `答對 ${l.hits} 題 | 命中率 ${l.total ? Math.round((l.hits / l.total) * 100) : 0}%`;
+      document.getElementById('s1ResRightStats').textContent = `答對 ${r.hits} 題 | 命中率 ${r.total ? Math.round((r.hits / r.total) * 100) : 0}%`;
+      document.getElementById('s1ResultOverlay').classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * 7. STAGE 2: KILLING PART + 5-SECOND LIVE MIC VERIFICATION
+     *************************************************************************/
+    function renderS2TeamChips() {
+      const wrap = document.getElementById('s2TeamChips');
+      if (!wrap) return;
+      wrap.innerHTML = state.teams.map((t, i) => `
+        <button data-idx="${i}" class="s2-chip px-3 py-1 rounded-full text-xs font-black transition border ${
+          state.activeTeamIdx === i ? 'bg-[#c8ff00] text-black border-white scale-105' : 'bg-white/5 text-zinc-300 border-white/15 hover:bg-white/15'
+        }">${t.name}</button>
+      `).join('');
+
+      wrap.querySelectorAll('.s2-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTeamIdx = parseInt(btn.dataset.idx, 10);
+          renderS2TeamChips();
+        });
+      });
+    }
+
+    function renderS2Question() {
+      stopS2MicTimer();
+      state.s2.lockedOptions = new Set();
+      const q = STAGE2_QUESTIONS[state.s2.qIdx];
+      document.getElementById('s2ProgressBadge').textContent = `Q${state.s2.qIdx + 1} / ${STAGE2_QUESTIONS.length}`;
+      document.getElementById('s2QuestionText').textContent = q.q;
+      document.getElementById('s2StatusToast').textContent = '選出作答組別後，直接拍擊下方選項（答錯 -30 分）！';
+      document.getElementById('s2LiveMicModal').classList.add('hidden');
+
+      const labels = ['A', 'B', 'C', 'D'];
+      const grid = document.getElementById('s2OptionsGrid');
+      grid.innerHTML = q.options.map((opt, idx) => `
+        <button data-opt="${idx}" class="s2-opt-btn flex items-center gap-4 p-4 md:p-6 rounded-2xl bg-[#11111e] hover:bg-[#1a1a2e] border-2 border-white/20 text-left transition active:scale-[0.98]">
+          <span class="w-12 h-12 rounded-xl bg-black border border-[#00e5ff] text-[#00e5ff] font-hud font-bold text-2xl flex items-center justify-center shrink-0">${labels[idx]}</span>
+          <span class="text-lg md:text-2xl font-bold text-white leading-snug">${opt}</span>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.s2-opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => handleS2OptionTap(parseInt(btn.dataset.opt, 10), btn));
+      });
+    }
+
+    function handleS2OptionTap(optIdx, btnEl) {
+      if (state.s2.lockedOptions.has(optIdx)) return;
+      const q = STAGE2_QUESTIONS[state.s2.qIdx];
+      if (optIdx === q.correct) {
+        audio.sfxCorrect();
+        btnEl.classList.add('border-[#c8ff00]', 'bg-[#c8ff00]/20');
+        openS2LiveMicModal(q.clue);
+      } else {
+        state.s2.lockedOptions.add(optIdx);
+        audio.sfxDdaeng();
+        addTeamScore(state.activeTeamIdx, -30);
+        btnEl.disabled = true;
+        btnEl.classList.add('opacity-35', 'border-[#ff1f8e]', 'animate-shake');
+        document.getElementById('s2StatusToast').textContent = `땡！${state.teams[state.activeTeamIdx].name} 答錯（-30分），請換其他組繼續搶答！`;
+      }
+    }
+
+    function stopS2MicTimer() {
+      if (state.s2.micTimerId) { clearInterval(state.s2.micTimerId); state.s2.micTimerId = null; }
+    }
+
+    function openS2LiveMicModal(clueText) {
+      document.getElementById('s2MicTeamName').textContent = state.teams[state.activeTeamIdx].name;
+      document.getElementById('s2ClueBox').textContent = clueText;
+      document.getElementById('s2ClueBox').classList.add('hidden');
+      document.getElementById('s2JudgeBtns').classList.remove('hidden');
+      document.getElementById('s2StealPanel').classList.add('hidden');
+      document.getElementById('s2LiveMicModal').classList.remove('hidden');
+
+      state.s2.micTimeLeft = 5.0;
+      const timerEl = document.getElementById('s2MicTimer');
+      const barEl = document.getElementById('s2MicBar');
+      timerEl.textContent = '5.0';
+      barEl.style.width = '100%';
+
+      const startTs = performance.now();
+      state.s2.micTimerId = setInterval(() => {
+        const rem = Math.max(0, 5.0 - (performance.now() - startTs) / 1000);
+        timerEl.textContent = rem.toFixed(1);
+        barEl.style.width = `${(rem / 5.0) * 100}%`;
+        if (rem <= 0) { stopS2MicTimer(); audio.sfxDdaeng(); }
+      }, 60);
+    }
+
+    function advanceS2Question() {
+      stopS2MicTimer();
+      document.getElementById('s2LiveMicModal').classList.add('hidden');
+      if (state.s2.qIdx < STAGE2_QUESTIONS.length - 1) {
+        state.s2.qIdx++;
+        renderS2Question();
+      } else {
+        switchScreen('stage3');
+      }
+    }
+
+    /*************************************************************************
+     * 8. STAGE 3: CUSTOM WAGER + 200-POINT FLOOR RULE
+     *************************************************************************/
+    function getTeamMaxWager(team) {
+      return Math.max(team.score, 200);
+    }
+
+    function setTeamWager(idx, val) {
+      const t = state.teams[idx];
+      if (!t) return;
+      const maxW = getTeamMaxWager(t);
+      state.s3.wagers[idx] = Math.max(0, Math.min(maxW, Math.round(Number(val) || 0)));
+    }
+
+    function renderS3Question() {
+      state.s3.revealed = false;
+      state.s3.picks = {};
+      state.s3.results = {};
+      state.s3.wagers = {};
+      state.teams.forEach((t, idx) => {
+        const maxW = getTeamMaxWager(t);
+        state.s3.wagers[idx] = Math.min(100, maxW);
+      });
+
+      const q = STAGE3_QUESTIONS[state.s3.qIdx];
+      document.getElementById('s3ProgressBadge').textContent = `FINAL Q${state.s3.qIdx + 1} / ${STAGE3_QUESTIONS.length}`;
+      document.getElementById('s3QuestionText').textContent = q.q;
+      document.getElementById('s3ExplainBox').classList.add('hidden');
+      document.getElementById('s3RevealBtn').classList.remove('hidden');
+      document.getElementById('s3NextBtn').classList.add('hidden');
+
+      const labels = ['A', 'B', 'C', 'D'];
+      document.getElementById('s3OptionsList').innerHTML = q.options.map((opt, i) => `
+        <div id="s3Opt-${i}" class="flex items-center gap-3 p-3 rounded-xl bg-black/70 border border-white/15">
+          <span class="w-8 h-8 rounded-lg bg-white/10 font-hud font-bold flex items-center justify-center text-[#00e5ff] shrink-0">${labels[i]}</span>
+          <span class="text-sm md:text-base font-bold text-white">${opt}</span>
+        </div>
+      `).join('');
+
+      renderS3Deck();
+    }
+
+    function renderS3Deck() {
+      const deck = document.getElementById('s3TeamDeck');
+      if (!deck) return;
+      const labels = ['A', 'B', 'C', 'D'];
+
+      deck.innerHTML = state.teams.map((t, idx) => {
+        const picked = state.s3.picks[idx];
+        const isFloor = t.score < 200;
+        const maxW = getTeamMaxWager(t);
+        const wager = state.s3.wagers[idx] !== undefined ? Math.min(state.s3.wagers[idx], maxW) : Math.min(100, maxW);
+        state.s3.wagers[idx] = wager;
+
+        const res = state.s3.results[idx];
+        const borderCls = res
+          ? (res.correct
+              ? 'border-[#c8ff00] bg-[#c8ff00]/10 shadow-[0_0_22px_rgba(200,255,0,0.4)]'
+              : 'border-[#ff1f8e] bg-[#ff1f8e]/10 animate-shake shadow-[0_0_20px_rgba(255,31,142,0.4)]')
+          : (wager === maxW && maxW > 0
+              ? 'border-[#ff1f8e] shadow-[0_0_16px_rgba(255,31,142,0.35)]'
+              : 'border-white/15');
+
+        const secretLocked = state.s3.hidePicks && !state.s3.revealed && picked !== undefined;
+
+        return `
+          <div class="bg-[#0f0f1b] border-2 rounded-2xl p-3 flex flex-col gap-2 transition ${borderCls}">
+            <!-- Header -->
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${t.color}; box-shadow:0 0 8px ${t.color}"></span>
+                <span class="font-black text-sm md:text-base truncate text-white">${t.name}</span>
+                <span class="font-hud text-xs text-zinc-400">(${t.score}分)</span>
+              </div>
+              ${res ? `
+                <span class="px-2.5 py-0.5 rounded-full font-hud font-bold text-xs ${res.correct ? 'bg-[#c8ff00] text-black' : 'bg-[#ff1f8e] text-white'}">
+                  ${res.correct ? `+${res.delta} 🎉` : `-${Math.abs(res.delta)} 땡!`}
+                </span>
+              ` : isFloor ? `
+                <span class="px-2 py-0.5 rounded-full bg-[#00e5ff]/20 border border-[#00e5ff] text-[#00e5ff] font-black text-[11px] shadow-[0_0_10px_rgba(0,229,255,0.45)]">
+                  🛡️ 保底額度 200 分
+                </span>
+              ` : `
+                <span class="text-[11px] font-hud text-zinc-400">上限 ${maxW}</span>
+              `}
+            </div>
+
+            <!-- Wager Controls -->
+            <div class="bg-black/65 rounded-xl p-2 border border-white/10 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-zinc-300">押注分數：</span>
+                <div class="flex items-center gap-1">
+                  <input type="number" min="0" max="${maxW}" step="10" value="${wager}" data-idx="${idx}" ${state.s3.revealed ? 'disabled' : ''}
+                    class="s3-wager-input w-24 bg-[#141424] border border-[#c8ff00]/60 rounded-lg px-2 py-1 text-right font-hud font-bold text-base text-[#c8ff00] focus:outline-none focus:border-[#00e5ff]" />
+                  <span class="text-xs font-bold text-zinc-400">分</span>
+                </div>
+              </div>
+
+              <input type="range" min="0" max="${maxW}" step="10" value="${wager}" data-idx="${idx}" ${state.s3.revealed ? 'disabled' : ''}
+                class="s3-wager-slider w-full accent-[#c8ff00] cursor-pointer h-2" />
+
+              <div class="grid grid-cols-4 gap-1">
+                <button data-idx="${idx}" data-act="sub50" ${state.s3.revealed ? 'disabled' : ''} class="s3-wager-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 font-hud font-bold text-xs text-zinc-200">-50</button>
+                <button data-idx="${idx}" data-act="add50" ${state.s3.revealed ? 'disabled' : ''} class="s3-wager-btn py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 font-hud font-bold text-xs text-zinc-200">+50</button>
+                <button data-idx="${idx}" data-act="half" ${state.s3.revealed ? 'disabled' : ''} class="s3-wager-btn py-1 rounded-lg bg-[#00e5ff]/15 hover:bg-[#00e5ff]/30 border border-[#00e5ff]/50 font-hud font-bold text-xs text-[#00e5ff]">50%</button>
+                <button data-idx="${idx}" data-act="allin" ${state.s3.revealed ? 'disabled' : ''} class="s3-wager-btn py-1 rounded-lg bg-[#ff1f8e]/25 hover:bg-[#ff1f8e]/50 border border-[#ff1f8e] font-black text-[11px] text-white whitespace-nowrap">${isFloor ? '押滿保底200' : 'ALL-IN'}</button>
+              </div>
+            </div>
+
+            <!-- Answer Buttons -->
+            ${secretLocked ? `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#00e5ff]/15 border border-[#00e5ff]/50">
+                <span class="text-xs font-black text-[#00e5ff]">🔒 已鎖定答案（防偷看中）</span>
+                <button data-idx="${idx}" class="s3-unlock-btn text-[11px] font-bold text-zinc-300 underline">重選</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-4 gap-1.5">
+                ${labels.map((lbl, optIdx) => {
+                  const isPicked = picked === optIdx;
+                  let cls = 'bg-black/60 text-zinc-300 border-white/15 hover:bg-white/10';
+                  if (state.s3.revealed) {
+                    if (optIdx === STAGE3_QUESTIONS[state.s3.qIdx].correct) cls = 'bg-[#c8ff00] text-black border-white';
+                    else if (isPicked) cls = 'bg-[#ff1f8e] text-white border-white';
+                  } else if (isPicked) {
+                    cls = 'bg-[#00e5ff] text-black border-white';
+                  }
+                  return `
+                    <button data-idx="${idx}" data-opt="${optIdx}" ${state.s3.revealed ? 'disabled' : ''} class="s3-pick-btn py-2 rounded-lg font-hud font-bold text-sm transition border ${cls}">
+                      ${lbl}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      deck.querySelectorAll('.s3-wager-input').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          if (state.s3.revealed) return;
+          setTeamWager(parseInt(inp.dataset.idx, 10), inp.value);
+          renderS3Deck();
+        });
+      });
+
+      deck.querySelectorAll('.s3-wager-slider').forEach((rng) => {
+        rng.addEventListener('input', () => {
+          if (state.s3.revealed) return;
+          const idx = parseInt(rng.dataset.idx, 10);
+          setTeamWager(idx, rng.value);
+          const numInput = deck.querySelector(`.s3-wager-input[data-idx="${idx}"]`);
+          if (numInput) numInput.value = state.s3.wagers[idx];
+        });
+        rng.addEventListener('change', () => renderS3Deck());
+      });
+
+      deck.querySelectorAll('.s3-wager-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.s3.revealed) return;
+          const idx = parseInt(btn.dataset.idx, 10);
+          const act = btn.dataset.act;
+          const maxW = getTeamMaxWager(state.teams[idx]);
+          const cur = state.s3.wagers[idx] || 0;
+          if (act === 'sub50') setTeamWager(idx, cur - 50);
+          else if (act === 'add50') setTeamWager(idx, cur + 50);
+          else if (act === 'half') setTeamWager(idx, Math.round(maxW * 0.5));
+          else if (act === 'allin') { setTeamWager(idx, maxW); audio.sfxGo(); }
+          if (act !== 'allin') audio.sfxTick();
+          renderS3Deck();
+        });
+      });
+
+      deck.querySelectorAll('.s3-pick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.s3.revealed) return;
+          state.s3.picks[parseInt(btn.dataset.idx, 10)] = parseInt(btn.dataset.opt, 10);
+          audio.sfxTick();
+          renderS3Deck();
+        });
+      });
+
+      deck.querySelectorAll('.s3-unlock-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.s3.revealed) return;
+          delete state.s3.picks[parseInt(btn.dataset.idx, 10)];
+          renderS3Deck();
+        });
+      });
+    }
+
+    function revealS3Answer() {
+      if (state.s3.revealed) return;
+      state.s3.revealed = true;
+      const q = STAGE3_QUESTIONS[state.s3.qIdx];
+
+      const correctEl = document.getElementById(`s3Opt-${q.correct}`);
+      if (correctEl) {
+        correctEl.classList.remove('border-white/15', 'bg-black/70');
+        correctEl.classList.add('border-[#c8ff00]', 'bg-[#c8ff00]/20');
+      }
+
+      const exp = document.getElementById('s3ExplainBox');
+      exp.textContent = q.explain;
+      exp.classList.remove('hidden');
+
+      let anyCorrect = false;
+      let anyWrong = false;
+      state.teams.forEach((t, idx) => {
+        const picked = state.s3.picks[idx];
+        const wager = state.s3.wagers[idx] || 0;
+        if (picked === undefined) return;
+        if (picked === q.correct) {
+          anyCorrect = true;
+          addTeamScore(idx, wager);
+          state.s3.results[idx] = { correct: true, delta: wager };
+        } else {
+          anyWrong = true;
+          addTeamScore(idx, -wager);
+          state.s3.results[idx] = { correct: false, delta: -wager };
+        }
+      });
+
+      if (anyCorrect) audio.sfxFanfare();
+      else if (anyWrong) audio.sfxDdaeng();
+      else audio.sfxTick();
+
+      renderS3Deck();
+      renderLiveChart();
+
+      document.getElementById('s3RevealBtn').classList.add('hidden');
+      const nextBtn = document.getElementById('s3NextBtn');
+      nextBtn.textContent = state.s3.qIdx < STAGE3_QUESTIONS.length - 1 ? '下一題 ▶' : '前往一位頒獎台 🏆';
+      nextBtn.classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * 9. FINALE PODIUM & 3-SECOND ENDING FAIRY
+     *************************************************************************/
+    function stopWinnerEffects() {
+      if (state.winner.fairyInterval) { clearInterval(state.winner.fairyInterval); state.winner.fairyInterval = null; }
+      if (state.winner.confettiRaf) { cancelAnimationFrame(state.winner.confettiRaf); state.winner.confettiRaf = null; }
+      if (winner3D) winner3D.stop();
+    }
+
+    function initWinnerPodium() {
+      stopWinnerEffects();
+      audio.sfxFanfare();
+
+      const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+      const champ = sorted[0];
+      document.getElementById('championName').textContent = champ.name;
+      document.getElementById('championScore').textContent = `${champ.score} PTS`;
+      document.getElementById('fairyTeamTitle').textContent = champ.name;
+
+      // Top 3 Podium visual (2nd - 1st - 3rd)
+      const order = [sorted[1], sorted[0], sorted[2]];
+      const heights = ['h-28', 'h-36', 'h-24'];
+      const medals = ['🥈 2ND', '👑 1ST', '🥉 3RD'];
+      document.getElementById('podiumTop3').innerHTML = order.map((t, i) => {
+        if (!t) return '<div></div>';
+        return `
+          <div class="flex flex-col items-center">
+            <div class="text-xs md:text-sm font-black text-white truncate max-w-full mb-1">${t.name}</div>
+            <div class="w-full ${heights[i]} rounded-t-2xl border-2 ${i === 1 ? 'border-[#c8ff00] bg-[#c8ff00]/20' : 'border-white/25 bg-white/5'} flex flex-col items-center justify-center p-2">
+              <span class="font-hud font-black text-sm md:text-base" style="color:${t.color}">${medals[i]}</span>
+              <span class="font-hud font-bold text-xl md:text-2xl text-white mt-1">${t.score}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('finalRankingList').innerHTML = sorted.map((t, i) => `
+        <div class="bg-[#0e0e18]/90 border ${i === 0 ? 'border-[#c8ff00]' : 'border-white/15'} rounded-xl p-2 flex items-center justify-between">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-hud font-bold text-xs px-1.5 py-0.5 rounded bg-black" style="color:${t.color}">#${i + 1}</span>
+            <span class="font-black text-xs md:text-sm truncate text-white">${t.name}</span>
+          </div>
+          <span class="font-hud font-bold text-sm text-[#c8ff00]">${t.score}</span>
+        </div>
+      `).join('');
+
+      if (!winner3D) winner3D = new Idol3DStage(document.getElementById('winnerIdolCanvas'));
+      winner3D.setIdols([champ.id]);
+      winner3D.setDance('jump');
+      winner3D.start();
+      winner3D.burstConfetti();
+      launchConfetti();
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#00e5ff', '#ff1f8e', '#c8ff00', '#ffffff', '#ffd700'];
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width, y: Math.random() * -canvas.height,
+        w: 6 + Math.random() * 8, h: 4 + Math.random() * 6,
+        vy: 2.4 + Math.random() * 4.2, vx: (Math.random() - 0.5) * 2.4,
+        rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach((p) => {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vRot;
+          if (p.y > canvas.height + 20) { p.y = -20; p.x = Math.random() * canvas.width; }
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        state.winner.confettiRaf = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function startEndingFairy() {
+      const overlay = document.getElementById('endingFairyOverlay');
+      const flash = document.getElementById('fairyFlash');
+      const cd = document.getElementById('fairyCountdown');
+      const rec = document.getElementById('fairyRecTime');
+      const polaroid = document.getElementById('fairyPolaroidBanner');
+      overlay.classList.remove('hidden');
+      polaroid.classList.add('hidden');
+      flash.classList.remove('flash-active');
+
+      const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+      document.getElementById('fairyPolaroidText').textContent = `🏆 ${sorted[0].name}・本週一位結尾妖精認證！`;
+
+      let ms = 3000;
+      let lastSec = 3;
+      cd.textContent = '3';
+      rec.textContent = '00:03.00';
+      audio.sfxTick();
+
+      if (state.winner.fairyInterval) clearInterval(state.winner.fairyInterval);
+      state.winner.fairyInterval = setInterval(() => {
+        ms = Math.max(0, ms - 50);
+        const sec = Math.ceil(ms / 1000);
+        rec.textContent = `00:0${(ms / 1000).toFixed(2)}`;
+        if (sec < lastSec && sec > 0) { lastSec = sec; cd.textContent = sec; audio.sfxTick(); }
+        if (ms <= 0) {
+          clearInterval(state.winner.fairyInterval);
+          cd.textContent = '📸 CLICK!';
+          audio.sfxShutter();
+          void flash.offsetWidth;
+          flash.classList.add('flash-active');
+          polaroid.classList.remove('hidden');
+        }
+      }, 50);
+    }
+
+    /*************************************************************************
+     * 10. 3D K-POP RANDOM TEAM PICKER LOGIC
+     *************************************************************************/
+    function resetPickerPool() {
+      state.picker.pool = state.teams.map((_, i) => i);
+      updatePickerPoolStatus();
+    }
+
+    function updatePickerPoolStatus() {
+      const el = document.getElementById('pickerPoolStatus');
+      if (el) el.textContent = `剩餘未抽組別：${state.picker.pool.length} / ${state.teams.length}`;
+    }
+
+    function openPickerModal(forceMode) {
+      if (forceMode) setPickerMode(forceMode);
+      document.getElementById('pickerModal').classList.remove('hidden');
+      if (!picker3D) picker3D = new Idol3DStage(document.getElementById('idol3dCanvas'));
+      const ids = state.drawnTeamIds.length === state.picker.mode
+        ? state.drawnTeamIds
+        : (state.picker.mode === 2 ? [0, Math.min(1, state.teams.length - 1)] : [0]);
+      picker3D.setIdols(ids);
+      picker3D.start();
+      updatePickerPoolStatus();
+    }
+
+    function closePickerModal() {
+      document.getElementById('pickerModal').classList.add('hidden');
+      if (picker3D) picker3D.stop();
+    }
+
+    function setPickerMode(mode) {
+      state.picker.mode = mode;
+      document.getElementById('pickerMode1Btn').className = mode === 1
+        ? 'px-3 py-1 rounded-lg text-xs font-black transition bg-[#c8ff00] text-black'
+        : 'px-3 py-1 rounded-lg text-xs font-black transition text-zinc-300 hover:text-white';
+      document.getElementById('pickerMode2Btn').className = mode === 2
+        ? 'px-3 py-1 rounded-lg text-xs font-black transition bg-[#c8ff00] text-black'
+        : 'px-3 py-1 rounded-lg text-xs font-black transition text-zinc-300 hover:text-white';
+
+      document.getElementById('pickerCard2').classList.toggle('hidden', mode !== 2);
+      document.getElementById('pickerVsBadge').classList.toggle('hidden', mode !== 2);
+      document.getElementById('pickerSendPkBtn').classList.add('hidden');
+
+      if (picker3D) picker3D.setIdols(mode === 2 ? [0, Math.min(1, state.teams.length - 1)] : [0]);
+    }
+
+    function spinPicker() {
+      if (state.picker.spinning) return;
+      state.picker.spinning = true;
+      audio.init();
+
+      const need = state.picker.mode;
+      if (state.picker.noRepeat && state.picker.pool.length < need) resetPickerPool();
+
+      let chosen = [];
+      if (state.picker.noRepeat) {
+        chosen = shuffleArray(state.picker.pool).slice(0, need);
+        state.picker.pool = state.picker.pool.filter((id) => !chosen.includes(id));
+      } else {
+        chosen = shuffleArray(state.teams.map((_, i) => i)).slice(0, need);
+      }
+
+      document.getElementById('pickerSendPkBtn').classList.add('hidden');
+      if (picker3D) picker3D.setDance('spin');
+
+      let ticks = 0;
+      const totalTicks = 14;
+      const iv = setInterval(() => {
+        ticks++;
+        audio.sfxTick(0.85 + (ticks / totalTicks) * 0.55);
+        const randPair = shuffleArray(state.teams.map((_, i) => i)).slice(0, need);
+        if (picker3D) picker3D.setIdols(randPair);
+        document.getElementById('pickerName1').textContent = state.teams[randPair[0]].name;
+        document.getElementById('pickerRole1').textContent = state.teams[randPair[0]].role;
+        if (need === 2) {
+          document.getElementById('pickerName2').textContent = state.teams[randPair[1]].name;
+          document.getElementById('pickerRole2').textContent = state.teams[randPair[1]].role;
+        }
+
+        if (ticks >= totalTicks) {
+          clearInterval(iv);
+          state.picker.spinning = false;
+          state.drawnTeamIds = chosen;
+          state.activeTeamIdx = chosen[0];
+
+          if (picker3D) {
+            picker3D.setIdols(chosen);
+            picker3D.setDance('groove');
+            picker3D.burstConfetti();
+          }
+          audio.sfxFanfare();
+
+          document.getElementById('pickerName1').textContent = state.teams[chosen[0]].name;
+          document.getElementById('pickerRole1').textContent = state.teams[chosen[0]].role;
+          if (need === 2) {
+            document.getElementById('pickerName2').textContent = state.teams[chosen[1]].name;
+            document.getElementById('pickerRole2').textContent = state.teams[chosen[1]].role;
+            document.getElementById('pickerSendPkBtn').classList.remove('hidden');
+          }
+          updatePickerPoolStatus();
+          renderLiveChart();
+          renderS2TeamChips();
+        }
+      }, 100);
+    }
+
+    /*************************************************************************
+     * 11. EVENT BINDINGS & BOOTSTRAP
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      initTeams(6);
+      switchScreen('lobby');
+
+      // Nav tabs
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchScreen(btn.dataset.screen));
+      });
+
+      // Bottom Scoreboard Sort Toggle
+      document.getElementById('sortChartBtn').addEventListener('click', (e) => {
+        state.sortChartByRank = !state.sortChartByRank;
+        e.target.textContent = state.sortChartByRank ? '即時排名' : '固定順位';
+        renderLiveChart();
+      });
+
+      // 3D Picker Controls
+      document.getElementById('openPickerBtn').addEventListener('click', () => openPickerModal());
+      document.getElementById('lobbyOpenPickerBtn').addEventListener('click', () => openPickerModal());
+      document.getElementById('s1RandomPkBtn').addEventListener('click', () => openPickerModal(2));
+      document.getElementById('s2QuickPickBtn').addEventListener('click', () => openPickerModal(1));
+      document.getElementById('closePickerBtn').addEventListener('click', closePickerModal);
+      document.getElementById('pickerMode1Btn').addEventListener('click', () => setPickerMode(1));
+      document.getElementById('pickerMode2Btn').addEventListener('click', () => setPickerMode(2));
+      document.getElementById('pickerNoRepeatChk').addEventListener('change', (e) => { state.picker.noRepeat = e.target.checked; });
+      document.getElementById('pickerResetPoolBtn').addEventListener('click', () => { resetPickerPool(); audio.sfxTick(); });
+      document.getElementById('pickerSpinBtn').addEventListener('click', spinPicker);
+
+      document.querySelectorAll('.dance-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.dance;
+          if (picker3D) picker3D.setDance(mode);
+          document.querySelectorAll('.dance-btn').forEach((b) => {
+            const active = b.dataset.dance === mode;
+            b.className = active
+              ? 'dance-btn px-3 py-2 rounded-xl text-xs md:text-sm font-black border border-white bg-[#00e5ff] text-black transition'
+              : 'dance-btn px-3 py-2 rounded-xl text-xs md:text-sm font-black border border-white/20 bg-white/5 text-white hover:bg-white/15 transition';
+          });
+        });
+      });
+
+      document.getElementById('pickerSendPkBtn').addEventListener('click', () => {
+        if (state.drawnTeamIds.length === 2) {
+          state.s1.leftTeamIdx = state.drawnTeamIds[0];
+          state.s1.rightTeamIdx = state.drawnTeamIds[1];
+          closePickerModal();
+          switchScreen('stage1');
+        }
+      });
+
+      // Audio HUD
+      document.getElementById('bgmToggleBtn').addEventListener('click', () => audio.toggle());
+      document.getElementById('volumeSlider').addEventListener('input', (e) => audio.setVolume(e.target.value));
+      document.getElementById('trackSelect').addEventListener('change', (e) => {
+        if (audio.useCustomMp3) audio.switchBackToSynth();
+        audio.setTrack(e.target.value);
+        if (audio.isPlaying) { audio.stop(); audio.start(); }
+      });
+      document.getElementById('importMp3Btn').addEventListener('click', () => document.getElementById('mp3FileInput').click());
+      document.getElementById('mp3FileInput').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) audio.loadCustomMp3(e.target.files[0]);
+      });
+      document.getElementById('switchSynthBtn').addEventListener('click', () => audio.switchBackToSynth());
+
+      // Fullscreen
+      document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      });
+
+      // Lobby
+      document.querySelectorAll('.count-btn').forEach((btn) => {
+        btn.addEventListener('click', () => initTeams(parseInt(btn.dataset.count, 10)));
+      });
+      document.getElementById('startLiveBtn').addEventListener('click', () => {
+        audio.start();
+        audio.sfxGo();
+        switchScreen('stage1');
+      });
+
+      // Stage 1
+      document.getElementById('s1LeftSelect').addEventListener('change', (e) => { state.s1.leftTeamIdx = parseInt(e.target.value, 10); updateS1Names(); });
+      document.getElementById('s1RightSelect').addEventListener('change', (e) => { state.s1.rightTeamIdx = parseInt(e.target.value, 10); updateS1Names(); });
+      document.getElementById('s1StartBtn').addEventListener('click', startS1Countdown);
+      document.querySelectorAll('.s1-pad').forEach((pad) => {
+        pad.addEventListener('pointerdown', (e) => { e.preventDefault(); handleS1Tap(pad.dataset.side, pad.dataset.choice); });
+      });
+      document.getElementById('s1NextMatchBtn').addEventListener('click', () => {
+        document.getElementById('s1ResultOverlay').classList.add('hidden');
+        state.s1.leftTeamIdx = (state.s1.leftTeamIdx + 2) % state.teams.length;
+        state.s1.rightTeamIdx = (state.s1.leftTeamIdx + 1) % state.teams.length;
+        populateS1Selectors();
+        resetS1Display();
+      });
+      document.getElementById('s1ToStage2Btn').addEventListener('click', () => switchScreen('stage2'));
+
+      // Stage 2
+      document.getElementById('s2PrevBtn').addEventListener('click', () => { if (state.s2.qIdx > 0) { state.s2.qIdx--; renderS2Question(); } });
+      document.getElementById('s2NextBtn').addEventListener('click', () => { if (state.s2.qIdx < STAGE2_QUESTIONS.length - 1) { state.s2.qIdx++; renderS2Question(); } });
+      document.getElementById('s2ToggleClueBtn').addEventListener('click', () => document.getElementById('s2ClueBox').classList.toggle('hidden'));
+      document.getElementById('s2PassBtn').addEventListener('click', () => { audio.sfxCorrect(); addTeamScore(state.activeTeamIdx, 100); advanceS2Question(); });
+      document.getElementById('s2FailBtn').addEventListener('click', () => {
+        stopS2MicTimer();
+        audio.sfxDdaeng();
+        document.getElementById('s2JudgeBtns').classList.add('hidden');
+        document.getElementById('s2StealPanel').classList.remove('hidden');
+        const wrap = document.getElementById('s2StealTeamBtns');
+        wrap.innerHTML = state.teams.map((t, i) => `
+          <button data-idx="${i}" class="steal-btn px-4 py-2 rounded-xl bg-white/10 hover:bg-[#c8ff00] hover:text-black border border-white/25 font-black text-sm transition">${t.name} (+100)</button>
+        `).join('');
+        wrap.querySelectorAll('.steal-btn').forEach((b) => {
+          b.addEventListener('click', () => { audio.sfxCorrect(); addTeamScore(parseInt(b.dataset.idx, 10), 100); advanceS2Question(); });
+        });
+      });
+      document.getElementById('s2SkipStealBtn').addEventListener('click', advanceS2Question);
+
+      // Stage 3
+      document.getElementById('s3HidePicksChk').addEventListener('change', (e) => {
+        state.s3.hidePicks = e.target.checked;
+        renderS3Deck();
+      });
+      document.getElementById('s3RevealBtn').addEventListener('click', revealS3Answer);
+      document.getElementById('s3NextBtn').addEventListener('click', () => {
+        if (state.s3.qIdx < STAGE3_QUESTIONS.length - 1) { state.s3.qIdx++; renderS3Question(); }
+        else switchScreen('winner');
+      });
+
+      // Winner & Ending Fairy
+      document.querySelectorAll('.wdance-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.wdance;
+          if (winner3D) winner3D.setDance(mode);
+          document.querySelectorAll('.wdance-btn').forEach((b) => {
+            const active = b.dataset.wdance === mode;
+            b.className = active
+              ? 'wdance-btn px-3 py-1.5 rounded-xl text-xs font-black border border-white bg-[#00e5ff] text-black'
+              : 'wdance-btn px-3 py-1.5 rounded-xl text-xs font-black border border-white/20 bg-white/5 text-white';
+          });
+        });
+      });
+      document.getElementById('startEndingFairyBtn').addEventListener('click', startEndingFairy);
+      document.getElementById('closeFairyBtn').addEventListener('click', () => {
+        if (state.winner.fairyInterval) clearInterval(state.winner.fairyInterval);
+        document.getElementById('endingFairyOverlay').classList.add('hidden');
+      });
+      document.getElementById('playAgainBtn').addEventListener('click', () => {
+        state.teams.forEach((t) => (t.score = 0));
+        state.s2.qIdx = 0;
+        state.s3.qIdx = 0;
+        renderLiveChart();
+        switchScreen('lobby');
+      });
+    });
+  </script>
+</body>
+</html>
